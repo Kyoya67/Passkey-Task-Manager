@@ -39,6 +39,7 @@ func (h *Handler) BeginRegistration(c echo.Context) error {
 		return err
 	}
 	c.Response().Header().Set("Cache-Control", "no-store")
+	// token(戻り値のRegistrationId)はRedisのキー
 	token, options, err := h.service.BeginRegistration(c.Request().Context())
 	if err != nil {
 		return c.NoContent(http.StatusServiceUnavailable)

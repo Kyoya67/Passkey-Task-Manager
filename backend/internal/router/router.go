@@ -10,13 +10,17 @@ import (
 
 type handlers struct {
 	*todoRoutes
-	*auth.Handler
+	*authRoutes
 }
 
 type todoRoutes struct{ *todo.Handler }
+type authRoutes struct{ *auth.Handler }
 
 var _ openapi.ServerInterface = (*handlers)(nil)
 
 func Register(e *echo.Echo, todoHandler *todo.Handler, authHandler *auth.Handler) {
-	openapi.RegisterHandlers(e, &handlers{todoRoutes: &todoRoutes{todoHandler}, Handler: authHandler})
+	openapi.RegisterHandlers(e, &handlers{
+		todoRoutes: &todoRoutes{Handler: todoHandler},
+		authRoutes: &authRoutes{Handler: authHandler},
+	})
 }

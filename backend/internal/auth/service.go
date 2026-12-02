@@ -75,11 +75,15 @@ func NewService(registration RegistrationDependencies, login LoginDependencies) 
 	return s
 }
 
+// webauthnライブラリを使ってオプション作成し、クライアントに返す。クライアントはそのオプションに基づいて認証器を登録する。
+// ↑オプションの中身はapi/main.goのNewWebAuthnで設定した内容に基づく
+// ユーザーID（UUID形式）とセッションを生成し、トークンを発行してRedisに保存する
 func (s *Service) BeginRegistration(ctx context.Context) (string, *protocol.CredentialCreation, error) {
 	var user registrationUser
 	if _, err := rand.Read(user[:]); err != nil {
 		return "", nil, fmt.Errorf("generate user ID: %w", err)
 	}
+	// PostgreSQLのUUIDとして使える形式に変換
 	user[6] = (user[6] & 0x0f) | 0x40
 	user[8] = (user[8] & 0x3f) | 0x80
 	options, session, err := s.registrationVerifier.BeginRegistration(user)

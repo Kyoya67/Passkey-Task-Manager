@@ -159,13 +159,16 @@ passkeyButton.addEventListener('click', async () => {
   showAuthStatus('登録を開始しています…');
   let registered = false;
   try {
+    // registrationIdはRedisのキー
     const { registrationId, options } = await request('/auth/registration/begin', {
       method: 'POST',
     });
+    // 紛らわしいけど、publicKeyは公開鍵そのものではなく、パスキーを作るための登録条件・指示書
     const publicKey = options.publicKey;
     const credential = await navigator.credentials.create({
       publicKey: {
         ...publicKey,
+        // challengeとuser.idとexcludeCredentialsのidはブラウザAPIで使えるArrayBufferに変換する必要がある
         challenge: fromBase64URL(publicKey.challenge),
         user: { ...publicKey.user, id: fromBase64URL(publicKey.user.id) },
         excludeCredentials: publicKey.excludeCredentials?.map((item) => ({
@@ -185,6 +188,7 @@ passkeyButton.addEventListener('click', async () => {
           type: credential.type,
           response: {
             clientDataJSON: toBase64URL(credential.response.clientDataJSON),
+            // navigator.credentials.create()へ渡してる登録オプションにattestationを指定してないためfmtはnoneとなる
             attestationObject: toBase64URL(credential.response.attestationObject),
             transports: credential.response.getTransports?.(),
           },
