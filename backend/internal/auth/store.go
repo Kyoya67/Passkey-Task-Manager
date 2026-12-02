@@ -26,13 +26,15 @@ type sessionRedis interface {
 	Del(context.Context, ...string) *redis.IntCmd
 }
 
-type LoginStore struct{ client challengeRedis }
+type LoginChallengeStore struct{ client challengeRedis }
 
-func NewLoginStore(client challengeRedis) *LoginStore { return &LoginStore{client: client} }
+func NewLoginChallengeStore(client challengeRedis) *LoginChallengeStore {
+	return &LoginChallengeStore{client: client}
+}
 
 func loginKey(hash [32]byte) string { return loginKeyPrefix + hex.EncodeToString(hash[:]) }
 
-func (s *LoginStore) Save(ctx context.Context, hash [32]byte, session webauthn.SessionData) error {
+func (s *LoginChallengeStore) Save(ctx context.Context, hash [32]byte, session webauthn.SessionData) error {
 	ttl := time.Until(session.Expires)
 	if ttl <= 0 {
 		return ErrInvalidLogin
@@ -51,7 +53,7 @@ func (s *LoginStore) Save(ctx context.Context, hash [32]byte, session webauthn.S
 	return nil
 }
 
-func (s *LoginStore) Consume(ctx context.Context, hash [32]byte) (webauthn.SessionData, error) {
+func (s *LoginChallengeStore) Consume(ctx context.Context, hash [32]byte) (webauthn.SessionData, error) {
 	data, err := s.client.GetDel(ctx, loginKey(hash)).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return webauthn.SessionData{}, ErrInvalidLogin

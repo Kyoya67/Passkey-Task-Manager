@@ -54,11 +54,23 @@ func main() {
 		log.Fatalf("configure WebAuthn: %v", err)
 	}
 	authRepository := auth.NewRepository(pool, queries)
-	challengeStore := auth.NewChallengeStore(redisClient)
-	loginStore := auth.NewLoginStore(redisClient)
+	registrationChallengeStore := auth.NewRegistrationChallengeStore(redisClient)
+	loginChallengeStore := auth.NewLoginChallengeStore(redisClient)
 	sessionStore := auth.NewSessionStore(redisClient)
 
-	authService := auth.NewService(verifier, authRepository, challengeStore, auth.WithLogin(verifier, authRepository, loginStore, sessionStore))
+	authService := auth.NewService(
+		auth.RegistrationDependencies{
+			Verifier:   verifier,
+			Accounts:   authRepository,
+			Challenges: registrationChallengeStore,
+		},
+		auth.LoginDependencies{
+			Verifier:   verifier,
+			Accounts:   authRepository,
+			Challenges: loginChallengeStore,
+			Sessions:   sessionStore,
+		},
+	)
 	authHandler := auth.NewHandler(authService, authService, cfg.WebAuthnOrigin)
 
 	e := echo.New()

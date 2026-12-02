@@ -18,18 +18,18 @@ type challengeRedis interface {
 	GetDel(context.Context, string) *redis.StringCmd
 }
 
-// ChallengeStore keeps ceremony state across backend restarts and tasks.
-type ChallengeStore struct{ client challengeRedis }
+// RegistrationChallengeStore keeps registration ceremony state across backend restarts and tasks.
+type RegistrationChallengeStore struct{ client challengeRedis }
 
-func NewChallengeStore(client challengeRedis) *ChallengeStore {
-	return &ChallengeStore{client: client}
+func NewRegistrationChallengeStore(client challengeRedis) *RegistrationChallengeStore {
+	return &RegistrationChallengeStore{client: client}
 }
 
 func registrationKey(tokenHash [32]byte) string {
 	return registrationKeyPrefix + hex.EncodeToString(tokenHash[:])
 }
 
-func (s *ChallengeStore) Save(ctx context.Context, tokenHash [32]byte, registration Registration) error {
+func (s *RegistrationChallengeStore) Save(ctx context.Context, tokenHash [32]byte, registration Registration) error {
 	ttl := time.Until(registration.Session.Expires)
 	if ttl <= 0 {
 		return ErrInvalidRegistration
@@ -48,7 +48,7 @@ func (s *ChallengeStore) Save(ctx context.Context, tokenHash [32]byte, registrat
 	return nil
 }
 
-func (s *ChallengeStore) Consume(ctx context.Context, tokenHash [32]byte) (Registration, error) {
+func (s *RegistrationChallengeStore) Consume(ctx context.Context, tokenHash [32]byte) (Registration, error) {
 	data, err := s.client.GetDel(ctx, registrationKey(tokenHash)).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return Registration{}, ErrInvalidRegistration

@@ -69,7 +69,7 @@ func newTestService(t *testing.T) (*Service, *fakeAccounts, *fakeRegistrations) 
 	}
 	a := &fakeAccounts{}
 	r := &fakeRegistrations{entries: make(map[[32]byte]Registration)}
-	return NewService(w, a, r), a, r
+	return NewService(RegistrationDependencies{Verifier: w, Accounts: a, Challenges: r}, LoginDependencies{}), a, r
 }
 
 // Synthetic "none" attestation exercises the real library without a physical authenticator.
@@ -229,12 +229,12 @@ func (f fakeVerifier) CreateCredential(webauthn.User, webauthn.SessionData, *pro
 func TestVerifierErrorsAndInvalidCredential(t *testing.T) {
 	s, accounts, _ := newTestService(t)
 	failure := errors.New("verifier unavailable")
-	s.verifier = fakeVerifier{beginErr: failure}
+	s.registrationVerifier = fakeVerifier{beginErr: failure}
 	if _, _, err := s.BeginRegistration(context.Background()); !errors.Is(err, failure) {
 		t.Fatalf("got %v", err)
 	}
 	for _, credential := range []*webauthn.Credential{nil, {}, {ID: []byte{1}}, {PublicKey: []byte{1}}} {
-		s.verifier = fakeVerifier{credential: credential}
+		s.registrationVerifier = fakeVerifier{credential: credential}
 		token, _, err := s.BeginRegistration(context.Background())
 		if err != nil {
 			t.Fatal(err)
@@ -334,11 +334,11 @@ func (f *fakeLoginSessions) Revoke(_ context.Context, token string) error {
 }
 
 func TestLogoutService(t *testing.T) {
-	if err := NewService(nil, nil, nil).Logout(context.Background(), "token"); err == nil {
+	if err := NewService(RegistrationDependencies{}, LoginDependencies{}).Logout(context.Background(), "token"); err == nil {
 		t.Fatal("missing session store accepted")
 	}
 	sessions := &fakeLoginSessions{}
-	svc := NewService(nil, nil, nil, WithLogin(nil, nil, nil, sessions))
+	svc := NewService(RegistrationDependencies{}, LoginDependencies{Sessions: sessions})
 	if err := svc.Logout(context.Background(), "session-token"); err != nil || sessions.revokeToken != "session-token" {
 		t.Fatalf("logout token=%q err=%v", sessions.revokeToken, err)
 	}
@@ -354,7 +354,7 @@ func TestLoginService(t *testing.T) {
 	challenges := &fakeLoginChallenges{sessions: map[[32]byte]webauthn.SessionData{}}
 	sessions := &fakeLoginSessions{}
 	verifier := &fakeLoginVerifier{}
-	svc := NewService(nil, nil, nil, WithLogin(verifier, accounts, challenges, sessions))
+	svc := NewService(RegistrationDependencies{}, LoginDependencies{Verifier: verifier, Accounts: accounts, Challenges: challenges, Sessions: sessions})
 	token, _, err := svc.BeginLogin(context.Background())
 	if err != nil || len(challenges.sessions) != 1 {
 		t.Fatalf("begin: token=%q err=%v", token, err)
@@ -376,7 +376,7 @@ func TestLoginService(t *testing.T) {
 func TestBeginLoginFailures(t *testing.T) {
 	verifier := &fakeLoginVerifier{beginErr: errors.New("verifier unavailable")}
 	challenges := &fakeLoginChallenges{sessions: map[[32]byte]webauthn.SessionData{}}
-	svc := NewService(nil, nil, nil, WithLogin(verifier, &fakeLoginAccounts{}, challenges, &fakeLoginSessions{}))
+	svc := NewService(RegistrationDependencies{}, LoginDependencies{Verifier: verifier, Accounts: &fakeLoginAccounts{}, Challenges: challenges, Sessions: &fakeLoginSessions{}})
 	if _, _, err := svc.BeginLogin(context.Background()); !errors.Is(err, verifier.beginErr) {
 		t.Fatalf("verifier error: %v", err)
 	}
@@ -400,7 +400,7 @@ func TestLoginFailureDoesNotCreateSession(t *testing.T) {
 			challenges := &fakeLoginChallenges{sessions: map[[32]byte]webauthn.SessionData{}}
 			sessions := &fakeLoginSessions{}
 			verifier := &fakeLoginVerifier{}
-			svc := NewService(nil, nil, nil, WithLogin(verifier, accounts, challenges, sessions))
+			svc := NewService(RegistrationDependencies{}, LoginDependencies{Verifier: verifier, Accounts: accounts, Challenges: challenges, Sessions: sessions})
 			token, _, err := svc.BeginLogin(context.Background())
 			if err != nil {
 				t.Fatal(err)
@@ -466,7 +466,7 @@ func TestLoginWithRealWebAuthnVerifier(t *testing.T) {
 	accounts := &fakeLoginAccounts{id: id, credential: webauthn.Credential{ID: credentialID, PublicKey: publicKey}}
 	challenges := &fakeLoginChallenges{sessions: map[[32]byte]webauthn.SessionData{}}
 	sessions := &fakeLoginSessions{}
-	svc := NewService(nil, nil, nil, WithLogin(verifier, accounts, challenges, sessions))
+	svc := NewService(RegistrationDependencies{}, LoginDependencies{Verifier: verifier, Accounts: accounts, Challenges: challenges, Sessions: sessions})
 	token, options, err := svc.BeginLogin(context.Background())
 	if err != nil {
 		t.Fatal(err)
