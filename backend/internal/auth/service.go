@@ -104,12 +104,12 @@ func (s *Service) BeginRegistration(ctx context.Context) (string, *protocol.Cred
 	return base64.RawURLEncoding.EncodeToString(token[:]), options, nil
 }
 
+// tokenはRedisKeyの値
 func (s *Service) FinishRegistration(ctx context.Context, token string, response *protocol.ParsedCredentialCreationData) error {
 	decoded, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil || len(decoded) != 32 || response == nil {
 		return ErrInvalidRegistration
 	}
-	// Redis GETDEL makes the token single-use, including failed attempts.
 	registration, err := s.registrationChallenges.Consume(ctx, sha256.Sum256(decoded))
 	if err != nil {
 		return fmt.Errorf("load registration: %w", err)
@@ -118,6 +118,8 @@ func (s *Service) FinishRegistration(ctx context.Context, token string, response
 		!bytes.Equal(registration.UserID[:], registration.Session.UserID) {
 		return ErrInvalidRegistration
 	}
+	// ブラウザ側でパスキー登録処理を実行してもサーバーから見ると信用できないため、サーバー側でWebAuthnライブラリを使って検証する。
+	// 検証内容はchallengeやOrigin,RPIDやUserVerificationが成功しているか等
 	credential, err := s.registrationVerifier.CreateCredential(registrationUser(registration.UserID), registration.Session, response)
 	if err != nil {
 		return ErrInvalidRegistration
@@ -125,6 +127,7 @@ func (s *Service) FinishRegistration(ctx context.Context, token string, response
 	if credential == nil || len(credential.ID) == 0 || len(credential.PublicKey) == 0 {
 		return ErrInvalidRegistration
 	}
+	// PostgreSQLにこのバックエンドサーバー側で作成したUserIDとwebauthnライブラリが作成したcredentialをペアにして保存する。
 	if err := s.registrationAccounts.CreateAccount(ctx, registration.UserID, *credential); err != nil {
 		return fmt.Errorf("save account: %w", err)
 	}

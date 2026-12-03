@@ -59,13 +59,14 @@ func (h *Handler) FinishRegistration(c echo.Context) error {
 		return c.NoContent(http.StatusUnsupportedMediaType)
 	}
 	var request openapi.FinishRegistrationJSONRequestBody
-	decoder := json.NewDecoder(http.MaxBytesReader(c.Response(), c.Request().Body, 64<<10))
+	decoder := json.NewDecoder(c.Request().Body)
 	if err := decoder.Decode(&request); err != nil {
 		return c.NoContent(http.StatusBadRequest)
 	}
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return c.NoContent(http.StatusBadRequest)
 	}
+	// RegistrationIdはRedisのキーとして使われる
 	if request.RegistrationId == "" {
 		return c.NoContent(http.StatusBadRequest)
 	}
@@ -125,7 +126,7 @@ func (h *Handler) FinishLogin(c echo.Context) error {
 		return c.NoContent(http.StatusUnsupportedMediaType)
 	}
 	var request openapi.FinishLoginJSONRequestBody
-	decoder := json.NewDecoder(http.MaxBytesReader(c.Response(), c.Request().Body, 64<<10))
+	decoder := json.NewDecoder(c.Request().Body)
 	if err := decoder.Decode(&request); err != nil {
 		c.Logger().Error("auth login finish rejected: stage=json_decode")
 		return c.NoContent(http.StatusBadRequest)

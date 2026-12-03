@@ -31,8 +31,6 @@ func NewRepository(db transactionStarter, queries credentialQueries) *Repository
 	return &Repository{db: db, queries: queries}
 }
 
-// CreateAccount persists a user and a previously verified credential atomically.
-// The caller must verify the WebAuthn registration response before calling it.
 func (r *Repository) CreateAccount(ctx context.Context, userID [16]byte, credential webauthn.Credential) error {
 	databaseUserID := pgtype.UUID{Bytes: userID, Valid: true}
 	credentialData, err := json.Marshal(credential)

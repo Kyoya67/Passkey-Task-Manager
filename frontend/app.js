@@ -163,7 +163,7 @@ passkeyButton.addEventListener('click', async () => {
     const { registrationId, options } = await request('/auth/registration/begin', {
       method: 'POST',
     });
-    // 紛らわしいけど、publicKeyは公開鍵そのものではなく、パスキーを作るための登録条件・指示書
+    // publicKeyは公開鍵そのものではなく、パスキーを作るための登録条件・指示書
     const publicKey = options.publicKey;
     const credential = await navigator.credentials.create({
       publicKey: {
