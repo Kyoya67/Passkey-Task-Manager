@@ -31,12 +31,19 @@ func NewHandler(service RegistrationService, loginService LoginServiceAPI, origi
 	return &Handler{service: service, loginService: loginService, origin: origin}
 }
 
-func (h *Handler) BeginRegistration(c echo.Context) error {
-	if h.service == nil {
-		return c.NoContent(http.StatusServiceUnavailable)
+func (h *Handler) checkOrigin(c echo.Context) error {
+	if h.origin == "" || c.Request().Header.Get(echo.HeaderOrigin) != h.origin {
+		return echo.NewHTTPError(http.StatusForbidden)
 	}
+	return nil
+}
+
+func (h *Handler) BeginRegistration(c echo.Context) error {
 	if err := h.checkOrigin(c); err != nil {
 		return err
+	}
+	if h.service == nil {
+		return c.NoContent(http.StatusServiceUnavailable)
 	}
 	c.Response().Header().Set("Cache-Control", "no-store")
 	// token(戻り値のRegistrationId)はRedisのキー
@@ -48,11 +55,11 @@ func (h *Handler) BeginRegistration(c echo.Context) error {
 }
 
 func (h *Handler) FinishRegistration(c echo.Context) error {
-	if h.service == nil {
-		return c.NoContent(http.StatusServiceUnavailable)
-	}
 	if err := h.checkOrigin(c); err != nil {
 		return err
+	}
+	if h.service == nil {
+		return c.NoContent(http.StatusServiceUnavailable)
 	}
 	mediaType, _, err := mime.ParseMediaType(c.Request().Header.Get(echo.HeaderContentType))
 	if err != nil || mediaType != echo.MIMEApplicationJSON {
@@ -81,13 +88,6 @@ func (h *Handler) FinishRegistration(c echo.Context) error {
 		return c.NoContent(http.StatusServiceUnavailable)
 	}
 	return c.NoContent(http.StatusNoContent)
-}
-
-func (h *Handler) checkOrigin(c echo.Context) error {
-	if h.origin == "" || c.Request().Header.Get(echo.HeaderOrigin) != h.origin {
-		return echo.NewHTTPError(http.StatusForbidden)
-	}
-	return nil
 }
 
 type LoginServiceAPI interface {

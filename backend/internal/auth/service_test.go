@@ -152,7 +152,7 @@ func TestRegistrationService(t *testing.T) {
 						registration.Session.UserID = []byte("other")
 					}
 					if mode == "zero user" {
-						registration.UserID = [16]byte{}
+						registration.Session.UserID = nil
 					}
 					store.entries[hash] = registration
 				}

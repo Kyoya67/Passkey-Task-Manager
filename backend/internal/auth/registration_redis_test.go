@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -44,7 +45,7 @@ func TestChallengeStoreIntegration(t *testing.T) {
 	client := testRedis(t)
 	store := NewRegistrationChallengeStore(client)
 	id := newTestUUID(t)
-	registration := Registration{UserID: id.Bytes, Session: webauthn.SessionData{UserID: id.Bytes[:], Challenge: "challenge", Expires: time.Now().Add(time.Minute)}}
+	registration := Registration{Session: webauthn.SessionData{UserID: id.Bytes[:], Challenge: "challenge", Expires: time.Now().Add(time.Minute)}}
 	hash := testTokenHash(t)
 	t.Cleanup(func() { _ = client.Del(ctx, registrationKey(hash)).Err() })
 	if err := store.Save(ctx, hash, registration); err != nil {
@@ -57,7 +58,7 @@ func TestChallengeStoreIntegration(t *testing.T) {
 		t.Fatalf("unexpected TTL: %s", ttl)
 	}
 	loaded, err := store.Consume(ctx, hash)
-	if err != nil || loaded.UserID != registration.UserID || loaded.Session.Challenge != registration.Session.Challenge || !loaded.Session.Expires.Equal(registration.Session.Expires) {
+	if err != nil || !bytes.Equal(loaded.Session.UserID, registration.Session.UserID) || loaded.Session.Challenge != registration.Session.Challenge || !loaded.Session.Expires.Equal(registration.Session.Expires) {
 		t.Fatalf("roundtrip failed: %+v, %v", loaded, err)
 	}
 	if _, err := store.Consume(ctx, hash); !errors.Is(err, ErrInvalidRegistration) {

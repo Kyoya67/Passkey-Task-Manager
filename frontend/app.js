@@ -107,10 +107,6 @@ const login = async (afterRegistration = false) => {
       publicKey: {
         ...publicKey,
         challenge: fromBase64URL(publicKey.challenge),
-        allowCredentials: publicKey.allowCredentials?.map((item) => ({
-          ...item,
-          id: fromBase64URL(item.id),
-        })),
       },
     });
     if (!credential) throw new Error('パスキーを取得できませんでした');
@@ -127,8 +123,6 @@ const login = async (afterRegistration = false) => {
             authenticatorData: toBase64URL(credential.response.authenticatorData),
             signature: toBase64URL(credential.response.signature),
             userHandle: credential.response.userHandle
-              ? toBase64URL(credential.response.userHandle)
-              : '',
           },
           clientExtensionResults: credential.getClientExtensionResults(),
           authenticatorAttachment: credential.authenticatorAttachment ?? undefined,

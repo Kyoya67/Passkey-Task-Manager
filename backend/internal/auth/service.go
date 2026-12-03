@@ -17,7 +17,7 @@ import (
 
 var ErrInvalidRegistration = errors.New("invalid or expired registration")
 
-const registrationLifetime = 5 * time.Minute
+const lifetime = 5 * time.Minute
 
 type registrationVerifier interface {
 	BeginRegistration(webauthn.User, ...webauthn.RegistrationOption) (*protocol.CredentialCreation, *webauthn.SessionData, error)
@@ -35,7 +35,6 @@ type registrationStore interface {
 
 // Registration is server-side ceremony state, never accepted from a client.
 type Registration struct {
-	UserID  [16]byte
 	Session webauthn.SessionData
 }
 
@@ -86,6 +85,7 @@ func (s *Service) BeginRegistration(ctx context.Context) (string, *protocol.Cred
 	// PostgreSQLのUUIDとして使える形式に変換
 	user[6] = (user[6] & 0x0f) | 0x40
 	user[8] = (user[8] & 0x3f) | 0x80
+	// optionsはブラウザへ返し、sessionはredisに保存する
 	options, session, err := s.registrationVerifier.BeginRegistration(user)
 	if err != nil {
 		return "", nil, fmt.Errorf("begin registration: %w", err)
@@ -93,12 +93,12 @@ func (s *Service) BeginRegistration(ctx context.Context) (string, *protocol.Cred
 	if options == nil || session == nil {
 		return "", nil, errors.New("missing registration options or session")
 	}
-	session.Expires = time.Now().Add(registrationLifetime)
+	session.Expires = time.Now().Add(lifetime)
 	var token [32]byte
 	if _, err := rand.Read(token[:]); err != nil {
 		return "", nil, fmt.Errorf("generate registration token: %w", err)
 	}
-	if err := s.registrationChallenges.Save(ctx, sha256.Sum256(token[:]), Registration{UserID: user, Session: *session}); err != nil {
+	if err := s.registrationChallenges.Save(ctx, sha256.Sum256(token[:]), Registration{Session: *session}); err != nil {
 		return "", nil, fmt.Errorf("save registration: %w", err)
 	}
 	return base64.RawURLEncoding.EncodeToString(token[:]), options, nil
@@ -114,13 +114,13 @@ func (s *Service) FinishRegistration(ctx context.Context, token string, response
 	if err != nil {
 		return fmt.Errorf("load registration: %w", err)
 	}
-	if registration.UserID == [16]byte{} || !registration.Session.Expires.After(time.Now()) ||
-		!bytes.Equal(registration.UserID[:], registration.Session.UserID) {
+	if len(registration.Session.UserID) != 16 || !registration.Session.Expires.After(time.Now()) {
 		return ErrInvalidRegistration
 	}
-	// ブラウザ側でパスキー登録処理を実行してもサーバーから見ると信用できないため、サーバー側でWebAuthnライブラリを使って検証する。
-	// 検証内容はchallengeやOrigin,RPIDやUserVerificationが成功しているか等
-	credential, err := s.registrationVerifier.CreateCredential(registrationUser(registration.UserID), registration.Session, response)
+	var userID [16]byte
+	copy(userID[:], registration.Session.UserID)
+	// ブラウザ側で生成したcredentialは信用できないため、サーバー側でWebAuthnライブラリを使って検証する
+	credential, err := s.registrationVerifier.CreateCredential(registrationUser(userID), registration.Session, response)
 	if err != nil {
 		return ErrInvalidRegistration
 	}
@@ -128,7 +128,7 @@ func (s *Service) FinishRegistration(ctx context.Context, token string, response
 		return ErrInvalidRegistration
 	}
 	// PostgreSQLにこのバックエンドサーバー側で作成したUserIDとwebauthnライブラリが作成したcredentialをペアにして保存する。
-	if err := s.registrationAccounts.CreateAccount(ctx, registration.UserID, *credential); err != nil {
+	if err := s.registrationAccounts.CreateAccount(ctx, userID, *credential); err != nil {
 		return fmt.Errorf("save account: %w", err)
 	}
 	return nil
@@ -194,7 +194,7 @@ func (s *Service) BeginLogin(ctx context.Context) (string, *protocol.CredentialA
 	if options == nil || session == nil {
 		return "", nil, errors.New("missing login options or session")
 	}
-	session.Expires = time.Now().Add(registrationLifetime)
+	session.Expires = time.Now().Add(lifetime)
 	var token [32]byte
 	if _, err := rand.Read(token[:]); err != nil {
 		return "", nil, fmt.Errorf("generate login token: %w", err)

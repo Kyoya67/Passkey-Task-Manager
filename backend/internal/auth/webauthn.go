@@ -24,11 +24,12 @@ func NewWebAuthn(rpID, origin string) (*webauthn.WebAuthn, error) {
 		RPDisplayName: "Kyoya67 TODO",
 		RPOrigins:     []string{origin},
 		AuthenticatorSelection: protocol.AuthenticatorSelection{
+			// ResidentKeyRequirementRequiredでディスカバラブルを設定する
 			ResidentKey:      protocol.ResidentKeyRequirementRequired,
 			UserVerification: protocol.VerificationRequired,
 		},
 		Timeouts: webauthn.TimeoutsConfig{Registration: webauthn.TimeoutConfig{
-			Enforce: true, Timeout: registrationLifetime, TimeoutUVD: registrationLifetime,
+			Enforce: true, Timeout: lifetime, TimeoutUVD: lifetime,
 		}},
 	})
 }
