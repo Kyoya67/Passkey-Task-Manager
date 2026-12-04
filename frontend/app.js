@@ -13,8 +13,7 @@ try {
   theme =
     window.localStorage?.getItem('todo-theme') ||
     (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-} catch {
-}
+} catch {}
 const setTheme = (nextTheme) => {
   theme = nextTheme;
   document.documentElement.dataset.theme = theme;
@@ -26,8 +25,7 @@ const setTheme = (nextTheme) => {
   }
   try {
     window.localStorage?.setItem('todo-theme', theme);
-  } catch {
-  }
+  } catch {}
 };
 setTheme(theme);
 for (const toggle of themeToggles) {
@@ -119,7 +117,7 @@ const login = async (afterRegistration = false) => {
             clientDataJSON: toBase64URL(credential.response.clientDataJSON),
             authenticatorData: toBase64URL(credential.response.authenticatorData),
             signature: toBase64URL(credential.response.signature),
-            userHandle: credential.response.userHandle
+            userHandle: credential.response.userHandle,
           },
           clientExtensionResults: credential.getClientExtensionResults(),
           authenticatorAttachment: credential.authenticatorAttachment ?? undefined,

@@ -6,4 +6,8 @@ cd "$repo_root/backend"
 golangci-lint run ./...
 
 cd "$repo_root/frontend"
+if [ ! -x node_modules/.bin/prettier ]; then
+	printf '%s\n' "Prettier is not installed. Run 'npm ci' in frontend/ before pushing." >&2
+	exit 1
+fi
 npm run format:check

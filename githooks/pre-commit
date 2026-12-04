@@ -13,6 +13,10 @@ if [ -n "$staged_go_files" ]; then
 fi
 
 cd "$repo_root/frontend"
+if [ ! -x node_modules/.bin/prettier ]; then
+	printf '%s\n' "Prettier is not installed. Run 'npm ci' in frontend/ before committing." >&2
+	exit 1
+fi
 npm run format
 
 cd "$repo_root"
