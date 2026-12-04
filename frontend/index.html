@@ -3,28 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="パスキーでログインしてTODOを管理できるWebアプリ。" />
+    <meta name="description" content="パスキーでログインしてタスクを管理できるWebアプリ。" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ja_JP" />
-    <meta property="og:title" content="Kyoya67 TODO" />
-    <meta property="og:description" content="パスキーでログインしてTODOを管理できるWebアプリ。" />
+    <meta property="og:title" content="やることボード" />
+    <meta property="og:description" content="パスキーでログインしてタスクを管理できるWebアプリ。" />
     <meta property="og:url" content="https://passkey-task-manager.kyo8.dev/" />
     <meta property="og:image" content="https://passkey-task-manager.kyo8.dev/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="2478" />
     <meta property="og:image:height" content="1430" />
-    <meta property="og:image:alt" content="Kyoya67 TODOのTODOボード画面" />
+    <meta property="og:image:alt" content="やることボードの画面" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://passkey-task-manager.kyo8.dev/og-image.png" />
     <link rel="icon" type="image/png" href="./favicon.png" />
-    <title>TODO Desk</title>
+    <title>やることボード</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-heading">
       <div class="auth-dialog-content">
         <div class="auth-top">
-          <p class="eyebrow">WELCOME TO TODO DESK</p>
+          <p class="eyebrow">WELCOME TO TASKBOARD</p>
           <button
             id="auth-theme-toggle"
             data-theme-toggle
@@ -64,7 +64,7 @@
           </button>
         </div>
         <h1 id="auth-heading">パスキーで始める</h1>
-        <p class="auth-intro">TODOを使うには、パスキーを登録するかログインしてください。</p>
+        <p class="auth-intro">タスクを管理するには、パスキーを登録するかログインしてください。</p>
         <div class="auth-options">
           <section class="auth-option" aria-labelledby="register-heading">
             <p class="eyebrow">NEW HERE?</p>
@@ -87,12 +87,6 @@
     <main id="todo-app" class="shell" hidden>
       <header class="hero">
         <div class="hero-top">
-          <div>
-            <h1 class="hero-title">Kyoya67 TODO</h1>
-            <p class="api-endpoint">
-              <span class="api-url-label">API URL</span><output id="api-url"></output>
-            </p>
-          </div>
           <div class="hero-actions">
             <button
               id="theme-toggle"
@@ -140,7 +134,7 @@
       <section class="panel composer">
         <div>
           <p class="eyebrow">NEW TASK</p>
-          <h2>新しいTODOを追加</h2>
+          <h2>新しいタスクを追加</h2>
         </div>
         <form id="todo-form">
           <input id="title" required maxlength="200" placeholder="例：牛乳を買う" />
@@ -151,7 +145,7 @@
         <div class="list-header">
           <div>
             <p class="eyebrow">YOUR LIST</p>
-            <h2>TODOボード</h2>
+            <h2>タスクボード</h2>
           </div>
         </div>
         <form id="search-form" class="search-form">

@@ -752,5 +752,5 @@ document.querySelector('#logout-button').addEventListener('click', async (event)
 });
 load().then((loaded) => {
   if (loaded) showTodoApp();
-  else if (!authDialog.open) showAuth('TODOを読み込めませんでした。API接続を確認してください。');
+  else if (!authDialog.open) showAuth('タスクを読み込めませんでした。API接続を確認してください。');
 });
