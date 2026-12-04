@@ -248,7 +248,7 @@ func TestHandlerUpdateAndDelete(t *testing.T) {
 			if err := handler.DeleteTodo(ctx, 1); err != nil {
 				t.Fatal(err)
 			}
-			if response.Code != test.want && !(test.name == "invalid title" && response.Code == http.StatusServiceUnavailable) && !(test.name == "success" && response.Code == http.StatusNoContent) {
+			if response.Code != test.want && (test.name != "invalid title" || response.Code != http.StatusServiceUnavailable) && (test.name != "success" || response.Code != http.StatusNoContent) {
 				t.Fatalf("status=%d want=%d", response.Code, test.want)
 			}
 		})

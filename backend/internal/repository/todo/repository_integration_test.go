@@ -93,7 +93,7 @@ func TestRepositoryIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create second todo: %v", err)
 	}
-	defer repository.Delete(ctx, ownerA, second.ID)
+	defer func() { _ = repository.Delete(ctx, ownerA, second.ID) }()
 	if second.Priority <= created.Priority {
 		t.Fatalf("priority order: first=%d second=%d", created.Priority, second.Priority)
 	}
@@ -101,7 +101,7 @@ func TestRepositoryIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create high priority todo: %v", err)
 	}
-	defer repository.Delete(ctx, ownerA, high.ID)
+	defer func() { _ = repository.Delete(ctx, ownerA, high.ID) }()
 	if high.PriorityLevel != PriorityHigh || high.Priority != 1 {
 		t.Fatalf("high priority group should start at rank 1: %+v", high)
 	}

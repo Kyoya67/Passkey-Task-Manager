@@ -30,7 +30,7 @@ const (
 	PriorityLow            = "low"
 )
 
-type todoRepository interface {
+type Repository interface {
 	Create(context.Context, [16]byte, string, string, string) (sqlc.Todo, error)
 	List(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
 	Update(context.Context, [16]byte, int64, string, string, string) (sqlc.Todo, error)
@@ -39,10 +39,10 @@ type todoRepository interface {
 }
 
 type Service struct {
-	repository todoRepository
+	repository Repository
 }
 
-func NewService(repository todoRepository) *Service {
+func NewService(repository Repository) *Service {
 	return &Service{repository: repository}
 }
 

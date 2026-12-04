@@ -8,7 +8,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"github.com/catechlounge/kyoya67-todo/backend/internal/auth"
+	authRepository "github.com/catechlounge/kyoya67-todo/backend/internal/repository/auth"
 )
 
 type sessionLoader interface {
@@ -38,7 +38,7 @@ func RequireTodoSession(sessions sessionLoader) echo.MiddlewareFunc {
 				return c.NoContent(http.StatusUnauthorized)
 			}
 			id, err := sessions.Load(c.Request().Context(), cookie.Value)
-			if errors.Is(err, auth.ErrSessionNotFound) {
+			if errors.Is(err, authRepository.ErrSessionNotFound) {
 				return c.NoContent(http.StatusUnauthorized)
 			}
 			if err != nil {

@@ -119,7 +119,7 @@ func TestRegistrationHTTPIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	redisClient := redis.NewClient(&redis.Options{Addr: os.Getenv("REDIS_TEST_ADDR")})
-	defer redisClient.Close()
+	defer func() { _ = redisClient.Close() }()
 	h := NewHandler(NewService(RegistrationDependencies{
 		Verifier:   w,
 		Accounts:   NewRepository(pool, sqlc.New(pool)),

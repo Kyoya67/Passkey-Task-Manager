@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	sqlc "github.com/catechlounge/kyoya67-todo/backend/internal/database/sqlc"
+	service "github.com/catechlounge/kyoya67-todo/backend/internal/service/todo"
 )
 
 type Repository struct {
@@ -41,7 +42,7 @@ func (r *Repository) Move(ctx context.Context, userID [16]byte, id int64, before
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	owner := pgtype.UUID{Bytes: userID, Valid: true}
 	var locked [16]byte
 	if err := tx.QueryRow(ctx, "SELECT id FROM users WHERE id = $1 FOR UPDATE", owner).Scan(&locked); err != nil {
@@ -51,8 +52,8 @@ func (r *Repository) Move(ctx context.Context, userID [16]byte, id int64, before
 	if err := tx.QueryRow(ctx, "SELECT status, priority_level FROM todos WHERE id = $1 AND user_id = $2", id, owner).Scan(&status, &level); err != nil {
 		return err
 	}
-	if status == StatusCompleted {
-		return ErrInvalidPosition
+	if status == service.StatusCompleted {
+		return service.ErrInvalidPosition
 	}
 	rows, err := tx.Query(ctx, "SELECT id FROM todos WHERE user_id = $1 AND status = $2 AND priority_level = $3 ORDER BY priority, id", owner, status, level)
 	if err != nil {
@@ -87,7 +88,7 @@ func (r *Repository) Move(ctx context.Context, userID [16]byte, id int64, before
 			}
 		}
 		if index < 0 {
-			return ErrInvalidPosition
+			return service.ErrInvalidPosition
 		}
 	}
 	ids = append(ids, 0)

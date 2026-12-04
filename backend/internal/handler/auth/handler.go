@@ -14,6 +14,8 @@ import (
 	"github.com/labstack/echo/v4"
 
 	"github.com/catechlounge/kyoya67-todo/backend/internal/openapi"
+	authRepository "github.com/catechlounge/kyoya67-todo/backend/internal/repository/auth"
+	authService "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
 )
 
 type RegistrationService interface {
@@ -39,11 +41,11 @@ func (h *Handler) checkOrigin(c echo.Context) error {
 }
 
 func (h *Handler) BeginRegistration(c echo.Context) error {
-	if err := h.checkOrigin(c); err != nil {
-		return err
-	}
 	if h.service == nil {
 		return c.NoContent(http.StatusServiceUnavailable)
+	}
+	if err := h.checkOrigin(c); err != nil {
+		return err
 	}
 	c.Response().Header().Set("Cache-Control", "no-store")
 	// token(戻り値のRegistrationId)はRedisのキー
@@ -82,7 +84,7 @@ func (h *Handler) FinishRegistration(c echo.Context) error {
 		return c.NoContent(http.StatusBadRequest)
 	}
 	if err := h.service.FinishRegistration(c.Request().Context(), request.RegistrationId, parsed); err != nil {
-		if errors.Is(err, ErrInvalidRegistration) {
+		if errors.Is(err, authService.ErrInvalidRegistration) {
 			return c.NoContent(http.StatusBadRequest)
 		}
 		return c.NoContent(http.StatusServiceUnavailable)
@@ -145,8 +147,8 @@ func (h *Handler) FinishLogin(c echo.Context) error {
 		return c.NoContent(http.StatusBadRequest)
 	}
 	token, err := h.loginService.FinishLogin(c.Request().Context(), request.LoginId, parsed)
-	if errors.Is(err, ErrInvalidLogin) {
-		c.Logger().Errorf("auth login finish rejected: stage=verification reason=%s", loginReason(err))
+	if errors.Is(err, authService.ErrInvalidLogin) {
+		c.Logger().Errorf("auth login finish rejected: stage=verification reason=%s", authService.LoginReason(err))
 		return c.NoContent(http.StatusBadRequest)
 	}
 	if err != nil {
@@ -155,7 +157,7 @@ func (h *Handler) FinishLogin(c echo.Context) error {
 	}
 	http.SetCookie(c.Response(), &http.Cookie{
 		Name: "todo_session", Value: token, Path: "/",
-		MaxAge: int(sessionLifetime.Seconds()), HttpOnly: true,
+		MaxAge: int(authRepository.SessionLifetime.Seconds()), HttpOnly: true,
 		Secure: strings.HasPrefix(h.origin, "https://"), SameSite: http.SameSiteStrictMode,
 	})
 	c.Response().Header().Set("Cache-Control", "no-store")
@@ -170,7 +172,7 @@ func (h *Handler) Logout(c echo.Context) error {
 		return c.NoContent(http.StatusServiceUnavailable)
 	}
 	if cookie, err := c.Cookie("todo_session"); err == nil {
-		if err := h.loginService.Logout(c.Request().Context(), cookie.Value); err != nil && !errors.Is(err, ErrSessionNotFound) {
+		if err := h.loginService.Logout(c.Request().Context(), cookie.Value); err != nil && !errors.Is(err, authRepository.ErrSessionNotFound) {
 			c.Logger().Error("auth logout failed: stage=session_store")
 			return c.NoContent(http.StatusServiceUnavailable)
 		}

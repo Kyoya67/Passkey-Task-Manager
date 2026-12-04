@@ -10,13 +10,14 @@ import (
 	"fmt"
 	"time"
 
+	service "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/redis/go-redis/v9"
 )
 
 const loginKeyPrefix = "webauthn:login:"
 const sessionKeyPrefix = "session:"
-const sessionLifetime = 24 * time.Hour
+const SessionLifetime = 24 * time.Hour
 
 var ErrSessionNotFound = errors.New("session not found or expired")
 
@@ -37,7 +38,7 @@ func loginKey(hash [32]byte) string { return loginKeyPrefix + hex.EncodeToString
 func (s *LoginChallengeStore) Save(ctx context.Context, hash [32]byte, session webauthn.SessionData) error {
 	ttl := time.Until(session.Expires)
 	if ttl <= 0 {
-		return ErrInvalidLogin
+		return service.ErrInvalidLogin
 	}
 	data, err := json.Marshal(session)
 	if err != nil {
@@ -56,7 +57,7 @@ func (s *LoginChallengeStore) Save(ctx context.Context, hash [32]byte, session w
 func (s *LoginChallengeStore) Consume(ctx context.Context, hash [32]byte) (webauthn.SessionData, error) {
 	data, err := s.client.GetDel(ctx, loginKey(hash)).Bytes()
 	if errors.Is(err, redis.Nil) {
-		return webauthn.SessionData{}, ErrInvalidLogin
+		return webauthn.SessionData{}, service.ErrInvalidLogin
 	}
 	if err != nil {
 		return webauthn.SessionData{}, fmt.Errorf("consume login challenge: %w", err)
@@ -75,7 +76,7 @@ func NewSessionStore(client sessionRedis) *SessionStore { return &SessionStore{c
 func sessionKey(hash [32]byte) string { return sessionKeyPrefix + hex.EncodeToString(hash[:]) }
 
 func (s *SessionStore) Save(ctx context.Context, hash [32]byte, userID [16]byte) error {
-	created, err := s.client.SetNX(ctx, sessionKey(hash), userID[:], sessionLifetime).Result()
+	created, err := s.client.SetNX(ctx, sessionKey(hash), userID[:], SessionLifetime).Result()
 	if err != nil {
 		return fmt.Errorf("save session: %w", err)
 	}

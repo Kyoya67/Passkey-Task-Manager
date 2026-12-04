@@ -34,9 +34,9 @@ func (f *fakeAuthRateScript) Run(_ context.Context, _ redis.Scripter, keys []str
 func TestAuthRateLimit(t *testing.T) {
 	for _, tc := range []struct {
 		name, method, path, xff string
-		count     int64
-		scriptErr bool
-		want      int
+		count                   int64
+		scriptErr               bool
+		want                    int
 	}{
 		{"registration begin under limit", "POST", "/auth/registration/begin", "203.0.113.2", 10, false, 204},
 		{"registration begin over limit", "POST", "/auth/registration/begin", "203.0.113.2", 11, false, 429},
@@ -88,7 +88,7 @@ func TestAuthRateLimitRedisIntegration(t *testing.T) {
 		t.Skip("REDIS_TEST_ADDR is not set")
 	}
 	client := redis.NewClient(&redis.Options{Addr: address})
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	if err := client.Ping(context.Background()).Err(); err != nil {
 		t.Fatal(err)
 	}

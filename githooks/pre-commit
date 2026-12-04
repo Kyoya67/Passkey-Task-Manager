@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root/backend"
+staged_go_files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.go')
+golangci-lint run --fix ./...
+
+cd "$repo_root"
+
+if [ -n "$staged_go_files" ]; then
+	printf '%s\n' "$staged_go_files" | xargs git add --
+fi

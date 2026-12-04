@@ -24,11 +24,11 @@ type registrationVerifier interface {
 	CreateCredential(webauthn.User, webauthn.SessionData, *protocol.ParsedCredentialCreationData) (*webauthn.Credential, error)
 }
 
-type registrationAccounts interface {
+type RegistrationAccounts interface {
 	CreateAccount(context.Context, [16]byte, webauthn.Credential) error
 }
 
-type registrationStore interface {
+type RegistrationStore interface {
 	Save(context.Context, [32]byte, Registration) error
 	Consume(context.Context, [32]byte) (Registration, error)
 }
@@ -39,8 +39,8 @@ type Registration struct {
 
 type Service struct {
 	registrationVerifier   registrationVerifier
-	registrationAccounts   registrationAccounts
-	registrationChallenges registrationStore
+	registrationAccounts   RegistrationAccounts
+	registrationChallenges RegistrationStore
 	loginVerifier          loginVerifier
 	loginAccounts          loginAccounts
 	loginChallenges        loginChallenges
@@ -49,8 +49,8 @@ type Service struct {
 
 type RegistrationDependencies struct {
 	Verifier   registrationVerifier
-	Accounts   registrationAccounts
-	Challenges registrationStore
+	Accounts   RegistrationAccounts
+	Challenges RegistrationStore
 }
 
 type LoginDependencies struct {
@@ -149,7 +149,7 @@ func (e loginRejection) Unwrap() error { return ErrInvalidLogin }
 
 func rejectLogin(reason string) error { return loginRejection{reason: reason} }
 
-func loginReason(err error) string {
+func LoginReason(err error) string {
 	var rejection loginRejection
 	if errors.As(err, &rejection) {
 		return rejection.reason

@@ -10,6 +10,7 @@ import (
 	sqlc "github.com/catechlounge/kyoya67-todo/backend/internal/database/sqlc"
 	"github.com/catechlounge/kyoya67-todo/backend/internal/middleware"
 	"github.com/catechlounge/kyoya67-todo/backend/internal/openapi"
+	service "github.com/catechlounge/kyoya67-todo/backend/internal/service/todo"
 )
 
 type todoService interface {
@@ -49,7 +50,7 @@ func (h *Handler) CreateTodo(c echo.Context) error {
 	}
 	_, err := h.service.Create(c.Request().Context(), userID, request.Title, requestStatus(request.Status), requestPriorityLevel(request.PriorityLevel))
 	if err != nil {
-		if errors.Is(err, ErrInvalidTitle) || errors.Is(err, ErrInvalidStatus) || errors.Is(err, ErrInvalidPriorityLevel) {
+		if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) || errors.Is(err, service.ErrInvalidPriorityLevel) {
 			return c.NoContent(http.StatusBadRequest)
 		}
 		return serviceUnavailable(c, "create")
@@ -74,7 +75,7 @@ func (h *Handler) ListTodos(c echo.Context, params openapi.ListTodosParams) erro
 		offset = *params.Offset
 	}
 	todos, err := h.service.List(c.Request().Context(), userID, title, limit, offset)
-	if errors.Is(err, ErrInvalidPage) {
+	if errors.Is(err, service.ErrInvalidPage) {
 		return c.NoContent(http.StatusBadRequest)
 	}
 	if err != nil {
@@ -100,10 +101,10 @@ func (h *Handler) UpdateTodo(c echo.Context, id openapi.TodoID) error {
 		return c.NoContent(http.StatusBadRequest)
 	}
 	_, err := h.service.Update(c.Request().Context(), userID, id, request.Title, requestStatus(request.Status), requestPriorityLevel(request.PriorityLevel))
-	if errors.Is(err, ErrInvalidTitle) || errors.Is(err, ErrInvalidStatus) || errors.Is(err, ErrInvalidPriorityLevel) {
+	if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) || errors.Is(err, service.ErrInvalidPriorityLevel) {
 		return c.NoContent(http.StatusBadRequest)
 	}
-	if errors.Is(err, ErrNotFound) {
+	if errors.Is(err, service.ErrNotFound) {
 		return c.NoContent(http.StatusNotFound)
 	}
 	if err != nil {
@@ -122,10 +123,10 @@ func (h *Handler) MoveTodo(c echo.Context, id openapi.TodoID) error {
 		return c.NoContent(http.StatusBadRequest)
 	}
 	if err := h.service.Move(c.Request().Context(), userID, id, request.BeforeId); err != nil {
-		if errors.Is(err, ErrInvalidPosition) {
+		if errors.Is(err, service.ErrInvalidPosition) {
 			return c.NoContent(http.StatusBadRequest)
 		}
-		if errors.Is(err, ErrNotFound) {
+		if errors.Is(err, service.ErrNotFound) {
 			return c.NoContent(http.StatusNotFound)
 		}
 		return serviceUnavailable(c, "move")
@@ -139,7 +140,7 @@ func (h *Handler) DeleteTodo(c echo.Context, id openapi.TodoID) error {
 		return c.NoContent(http.StatusUnauthorized)
 	}
 	if err := h.service.Delete(c.Request().Context(), userID, id); err != nil {
-		if errors.Is(err, ErrNotFound) {
+		if errors.Is(err, service.ErrNotFound) {
 			return c.NoContent(http.StatusNotFound)
 		}
 		return serviceUnavailable(c, "delete")

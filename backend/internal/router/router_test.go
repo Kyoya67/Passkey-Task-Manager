@@ -9,9 +9,9 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/labstack/echo/v4"
 
-	"github.com/catechlounge/kyoya67-todo/backend/internal/auth"
+	auth "github.com/catechlounge/kyoya67-todo/backend/internal/handler/auth"
+	todo "github.com/catechlounge/kyoya67-todo/backend/internal/handler/todo"
 	"github.com/catechlounge/kyoya67-todo/backend/internal/openapi"
-	"github.com/catechlounge/kyoya67-todo/backend/internal/todo"
 )
 
 type registrationService struct{}
@@ -42,7 +42,7 @@ func TestRegister(t *testing.T) {
 			t.Fatalf("%s: status %d, want %d", tc.path, res.Code, tc.status)
 		}
 	}
-	spec, err := openapi.GetSwagger()
+	spec, err := openapi.GetSpec()
 	if err != nil {
 		t.Fatal(err)
 	}

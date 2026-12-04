@@ -42,7 +42,7 @@ func (r *Repository) CreateAccount(ctx context.Context, userID [16]byte, credent
 	if err != nil {
 		return fmt.Errorf("begin account transaction: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	queries := sqlc.New(tx)
 	if _, err := queries.CreateUser(ctx, databaseUserID); err != nil {

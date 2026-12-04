@@ -24,7 +24,7 @@ func testRedis(t *testing.T) *redis.Client {
 	}
 	client := redis.NewClient(&redis.Options{Addr: address})
 	if err := client.Ping(context.Background()).Err(); err != nil {
-		client.Close()
+		_ = client.Close()
 		t.Fatalf("ping Redis: %v", err)
 	}
 	t.Cleanup(func() { _ = client.Close() })

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	service "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -28,10 +29,12 @@ func registrationKey(tokenHash [32]byte) string {
 	return registrationKeyPrefix + hex.EncodeToString(tokenHash[:])
 }
 
-func (s *RegistrationChallengeStore) Save(ctx context.Context, tokenHash [32]byte, registration Registration) error {
+func RegistrationKey(tokenHash [32]byte) string { return registrationKey(tokenHash) }
+
+func (s *RegistrationChallengeStore) Save(ctx context.Context, tokenHash [32]byte, registration service.Registration) error {
 	ttl := time.Until(registration.Session.Expires)
 	if ttl <= 0 {
-		return ErrInvalidRegistration
+		return service.ErrInvalidRegistration
 	}
 	data, err := json.Marshal(registration)
 	if err != nil {
@@ -47,17 +50,17 @@ func (s *RegistrationChallengeStore) Save(ctx context.Context, tokenHash [32]byt
 	return nil
 }
 
-func (s *RegistrationChallengeStore) Consume(ctx context.Context, tokenHash [32]byte) (Registration, error) {
+func (s *RegistrationChallengeStore) Consume(ctx context.Context, tokenHash [32]byte) (service.Registration, error) {
 	data, err := s.client.GetDel(ctx, registrationKey(tokenHash)).Bytes()
 	if errors.Is(err, redis.Nil) {
-		return Registration{}, ErrInvalidRegistration
+		return service.Registration{}, service.ErrInvalidRegistration
 	}
 	if err != nil {
-		return Registration{}, fmt.Errorf("consume registration: %w", err)
+		return service.Registration{}, fmt.Errorf("consume registration: %w", err)
 	}
-	var registration Registration
+	var registration service.Registration
 	if err := json.Unmarshal(data, &registration); err != nil {
-		return Registration{}, fmt.Errorf("decode registration: %w", err)
+		return service.Registration{}, fmt.Errorf("decode registration: %w", err)
 	}
 	return registration, nil
 }
