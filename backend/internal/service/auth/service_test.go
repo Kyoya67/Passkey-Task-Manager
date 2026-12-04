@@ -119,7 +119,7 @@ func TestRegistrationService(t *testing.T) {
 			if mode == "save failed" {
 				store.saveErr = failure
 			}
-			token, options, err := s.BeginRegistration(context.Background())
+			token, options, err := s.BeginRegistration(context.Background(), " Alice Example ")
 			if mode == "save failed" {
 				if !errors.Is(err, failure) {
 					t.Fatalf("got %v", err)
@@ -131,6 +131,9 @@ func TestRegistrationService(t *testing.T) {
 			}
 			if options.Response.AuthenticatorSelection.ResidentKey != protocol.ResidentKeyRequirementRequired || options.Response.AuthenticatorSelection.UserVerification != protocol.VerificationRequired {
 				t.Fatal("discoverable credential and user verification must be required")
+			}
+			if options.Response.User.Name != "Alice Example" || options.Response.User.DisplayName != "Alice Example" {
+				t.Fatalf("registration user name not propagated: %+v", options.Response.User)
 			}
 			challenge := options.Response.Challenge.String()
 			origin, rpID, flags := "http://localhost:3000", "localhost", byte(0x45)
@@ -211,6 +214,18 @@ func TestFinishRegistrationInvalidInput(t *testing.T) {
 	}
 }
 
+func TestBeginRegistrationRejectsInvalidPasskeyNames(t *testing.T) {
+	s, _, registrations := newTestService(t)
+	for _, name := range []string{"", " \t\n", string(make([]rune, maxPasskeyNameLength+1))} {
+		if _, _, err := s.BeginRegistration(context.Background(), name); !errors.Is(err, ErrInvalidPasskeyName) {
+			t.Fatalf("name length %d: got %v", len([]rune(name)), err)
+		}
+	}
+	if len(registrations.entries) != 0 {
+		t.Fatal("invalid name created a registration challenge")
+	}
+}
+
 type fakeVerifier struct {
 	beginErr   error
 	credential *webauthn.Credential
@@ -230,12 +245,12 @@ func TestVerifierErrorsAndInvalidCredential(t *testing.T) {
 	s, accounts, _ := newTestService(t)
 	failure := errors.New("verifier unavailable")
 	s.registrationVerifier = fakeVerifier{beginErr: failure}
-	if _, _, err := s.BeginRegistration(context.Background()); !errors.Is(err, failure) {
+	if _, _, err := s.BeginRegistration(context.Background(), "Alice"); !errors.Is(err, failure) {
 		t.Fatalf("got %v", err)
 	}
 	for _, credential := range []*webauthn.Credential{nil, {}, {ID: []byte{1}}, {PublicKey: []byte{1}}} {
 		s.registrationVerifier = fakeVerifier{credential: credential}
-		token, _, err := s.BeginRegistration(context.Background())
+		token, _, err := s.BeginRegistration(context.Background(), "Alice")
 		if err != nil {
 			t.Fatal(err)
 		}

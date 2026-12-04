@@ -7,15 +7,19 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 )
 
 var ErrInvalidRegistration = errors.New("invalid or expired registration")
+var ErrInvalidPasskeyName = errors.New("invalid passkey name")
 
 const lifetime = 5 * time.Minute
+const maxPasskeyNameLength = 64
 
 type registrationVerifier interface {
 	BeginRegistration(webauthn.User, ...webauthn.RegistrationOption) (*protocol.CredentialCreation, *webauthn.SessionData, error)
@@ -41,13 +45,18 @@ type RegistrationDependencies struct {
 	Challenges RegistrationStore
 }
 
-func (s *Service) BeginRegistration(ctx context.Context) (string, *protocol.CredentialCreation, error) {
-	var user registrationUser
-	if _, err := rand.Read(user[:]); err != nil {
+func (s *Service) BeginRegistration(ctx context.Context, name string) (string, *protocol.CredentialCreation, error) {
+	name = strings.TrimSpace(name)
+	if utf8.RuneCountInString(name) == 0 || utf8.RuneCountInString(name) > maxPasskeyNameLength {
+		return "", nil, ErrInvalidPasskeyName
+	}
+	var userID [16]byte
+	if _, err := rand.Read(userID[:]); err != nil {
 		return "", nil, fmt.Errorf("generate user ID: %w", err)
 	}
-	user[6] = (user[6] & 0x0f) | 0x40
-	user[8] = (user[8] & 0x3f) | 0x80
+	userID[6] = (userID[6] & 0x0f) | 0x40
+	userID[8] = (userID[8] & 0x3f) | 0x80
+	user := registrationUser{id: userID, name: name}
 	options, session, err := s.registrationVerifier.BeginRegistration(user)
 	if err != nil {
 		return "", nil, fmt.Errorf("begin registration: %w", err)
@@ -80,7 +89,7 @@ func (s *Service) FinishRegistration(ctx context.Context, token string, response
 	}
 	var userID [16]byte
 	copy(userID[:], registration.Session.UserID)
-	credential, err := s.registrationVerifier.CreateCredential(registrationUser(userID), registration.Session, response)
+	credential, err := s.registrationVerifier.CreateCredential(registrationUser{id: userID}, registration.Session, response)
 	if err != nil {
 		return ErrInvalidRegistration
 	}
@@ -93,9 +102,12 @@ func (s *Service) FinishRegistration(ctx context.Context, token string, response
 	return nil
 }
 
-type registrationUser [16]byte
+type registrationUser struct {
+	id   [16]byte
+	name string
+}
 
-func (u registrationUser) WebAuthnID() []byte                         { return u[:] }
-func (u registrationUser) WebAuthnName() string                       { return fmt.Sprintf("todo-%x", u[:]) }
+func (u registrationUser) WebAuthnID() []byte                         { return u.id[:] }
+func (u registrationUser) WebAuthnName() string                       { return u.name }
 func (u registrationUser) WebAuthnDisplayName() string                { return u.WebAuthnName() }
 func (u registrationUser) WebAuthnCredentials() []webauthn.Credential { return nil }

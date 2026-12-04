@@ -70,6 +70,20 @@
             <p class="eyebrow">NEW HERE?</p>
             <h2 id="register-heading">はじめて使う</h2>
             <p>この端末のパスキーでユーザーを作成します。</p>
+            <label class="passkey-name-label" for="passkey-name">パスキー登録名</label>
+            <input
+              id="passkey-name"
+              class="passkey-name-input"
+              type="text"
+              maxlength="64"
+              autocomplete="nickname"
+              placeholder="例：Kyoya"
+              aria-describedby="passkey-name-help"
+              required
+            />
+            <p id="passkey-name-help" class="passkey-name-help">
+              認証器に渡すユーザー名です。保存画面での表示は端末によって異なります。
+            </p>
             <button id="register-passkey" type="button" class="button primary">
               パスキーを登録
             </button>

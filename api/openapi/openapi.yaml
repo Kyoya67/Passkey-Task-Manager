@@ -23,8 +23,14 @@ paths:
     post:
       tags: [auth]
       summary: パスキー登録を開始
-      description: 設定されたフロントエンドOriginから呼び出す。5分間有効な登録IDとWebAuthn作成オプションを返す。
+      description: 設定されたフロントエンドOriginから呼び出す。入力された名前をWebAuthnのユーザー名・表示名に設定し、5分間有効な登録IDと作成オプションを返す。
       operationId: beginRegistration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BeginRegistrationRequest'
       responses:
         '200':
           description: 登録オプション。options.publicKeyをブラウザのWebAuthn APIに渡す（バイナリ項目はbase64urlから変換）。
@@ -34,6 +40,10 @@ paths:
                 $ref: '#/components/schemas/RegistrationOptions'
         '403':
           description: Originが未指定または許可されていない
+        '400':
+          description: 名前が空、または64文字を超えている
+        '415':
+          description: Content-Typeがapplication/jsonではない
         '429':
           description: IP単位の認証リクエスト制限を超過（Retry-Afterヘッダー）
         '503':
@@ -406,6 +416,16 @@ components:
           description: 登録完了に必要なランダムトークン。ログへ記録しない。
         options:
           $ref: '#/components/schemas/WebAuthnCreationOptions'
+
+    BeginRegistrationRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: WebAuthn登録時に認証器へ渡すユーザー名・表示名
 
     WebAuthnCreationOptions:
       type: object

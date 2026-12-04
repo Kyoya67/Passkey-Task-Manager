@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/go-webauthn/webauthn/protocol"
@@ -16,7 +17,7 @@ import (
 
 type registrationService struct{}
 
-func (registrationService) BeginRegistration(context.Context) (string, *protocol.CredentialCreation, error) {
+func (registrationService) BeginRegistration(context.Context, string) (string, *protocol.CredentialCreation, error) {
 	return "token", &protocol.CredentialCreation{}, nil
 }
 func (registrationService) FinishRegistration(context.Context, string, *protocol.ParsedCredentialCreationData) error {
@@ -34,8 +35,15 @@ func TestRegister(t *testing.T) {
 		{http.MethodPost, "/auth/registration/begin", http.StatusOK},
 		{http.MethodPost, "/auth/registration/finish", http.StatusUnsupportedMediaType},
 	} {
-		req := httptest.NewRequest(tc.method, tc.path, nil)
+		body := ""
+		if tc.path == "/auth/registration/begin" {
+			body = `{"name":"Router Test"}`
+		}
+		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(body))
 		req.Header.Set("Origin", "http://localhost:3000")
+		if tc.path == "/auth/registration/begin" {
+			req.Header.Set("Content-Type", "application/json")
+		}
 		res := httptest.NewRecorder()
 		e.ServeHTTP(res, req)
 		if res.Code != tc.status {

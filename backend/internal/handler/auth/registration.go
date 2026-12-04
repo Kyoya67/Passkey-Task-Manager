@@ -20,9 +20,24 @@ func (h *Handler) BeginRegistration(c echo.Context) error {
 	if err := h.checkOrigin(c); err != nil {
 		return err
 	}
+	mediaType, _, err := mime.ParseMediaType(c.Request().Header.Get(echo.HeaderContentType))
+	if err != nil || mediaType != echo.MIMEApplicationJSON {
+		return c.NoContent(http.StatusUnsupportedMediaType)
+	}
+	var request openapi.BeginRegistrationRequest
+	decoder := json.NewDecoder(http.MaxBytesReader(c.Response(), c.Request().Body, 1<<10))
+	if err := decoder.Decode(&request); err != nil {
+		return c.NoContent(http.StatusBadRequest)
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		return c.NoContent(http.StatusBadRequest)
+	}
 	c.Response().Header().Set("Cache-Control", "no-store")
-	token, options, err := h.service.BeginRegistration(c.Request().Context())
+	token, options, err := h.service.BeginRegistration(c.Request().Context(), request.Name)
 	if err != nil {
+		if errors.Is(err, authService.ErrInvalidPasskeyName) {
+			return c.NoContent(http.StatusBadRequest)
+		}
 		return c.NoContent(http.StatusServiceUnavailable)
 	}
 	return c.JSON(http.StatusOK, openapi.RegistrationOptions{RegistrationId: token, Options: *options})

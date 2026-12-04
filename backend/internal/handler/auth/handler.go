@@ -9,7 +9,7 @@ import (
 )
 
 type RegistrationService interface {
-	BeginRegistration(context.Context) (string, *protocol.CredentialCreation, error)
+	BeginRegistration(context.Context, string) (string, *protocol.CredentialCreation, error)
 	FinishRegistration(context.Context, string, *protocol.ParsedCredentialCreationData) error
 }
 
