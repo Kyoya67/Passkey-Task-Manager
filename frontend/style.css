@@ -369,48 +369,6 @@ form input {
   align-content: start;
   gap: 10px;
 }
-.priority-group + .priority-group {
-  margin-top: 20px;
-}
-.priority-group {
-  min-height: 58px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  padding: 4px;
-  transition:
-    background-color 150ms,
-    border-color 150ms;
-}
-.priority-group.is-group-target {
-  border-color: #16816d;
-  background: #e5f3ec;
-}
-.priority-group-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  color: #56645e;
-}
-.priority-group-heading h4 {
-  margin: 0;
-  font-size: 13px;
-}
-.priority-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #929da0;
-}
-.priority-high {
-  background: #e18c38;
-}
-.priority-medium {
-  background: #408fca;
-}
-.priority-low {
-  background: #929da0;
-}
 .todo {
   display: flex;
   flex-direction: column;
@@ -474,17 +432,6 @@ form input {
   font-weight: 750;
   overflow-wrap: anywhere;
 }
-.todo-title-row {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-.todo-rank {
-  flex: 0 0 1.5em;
-  color: #16816d;
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-}
 .todo-meta {
   margin: 6px 0 0;
   color: #89958f;
@@ -544,14 +491,11 @@ form input {
   background: #17221ed9;
   box-shadow: inset 0 1px #ffffff0d;
 }
-:root[data-theme='dark'] .kanban-column.is-drop-target,
-:root[data-theme='dark'] .priority-group.is-group-target {
+:root[data-theme='dark'] .kanban-column.is-drop-target {
   border-color: #55b99e;
   background: #234139;
 }
-:root[data-theme='dark'] .hero-title,
-:root[data-theme='dark'] .priority-group-heading,
-:root[data-theme='dark'] .todo-rank {
+:root[data-theme='dark'] .hero-title {
   color: #e9f0eb;
 }
 :root[data-theme='dark'] .auth-intro,

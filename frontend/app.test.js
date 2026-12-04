@@ -28,29 +28,14 @@ function setup({
       id: 1,
       title: firstTodoTitle,
       status: 'not_started',
-      priority: 1,
+      position: 1,
       updatedAt: '2026-10-15T00:00:00Z',
     },
-    { id: 2, title: 'Two', status: 'in_progress', priority: 1, updatedAt: '2026-10-15T00:00:00Z' },
-    { id: 3, title: 'Three', status: 'completed', priority: 1, updatedAt: '2026-10-15T00:00:00Z' },
-    { id: 4, title: 'Four', status: 'not_started', priority: 2, updatedAt: '2026-10-15T00:00:00Z' },
-    { id: 5, title: 'Five', status: 'completed', priority: 0, updatedAt: '2026-10-14T00:00:00Z' },
-    {
-      id: 6,
-      title: 'Six',
-      status: 'not_started',
-      priorityLevel: 'high',
-      priority: 1,
-      updatedAt: '2026-10-15T00:00:00Z',
-    },
-    {
-      id: 7,
-      title: 'Seven',
-      status: 'not_started',
-      priorityLevel: 'low',
-      priority: 1,
-      updatedAt: '2026-10-15T00:00:00Z',
-    },
+    { id: 2, title: 'Two', status: 'in_progress', position: 1, updatedAt: '2026-10-15T00:00:00Z' },
+    { id: 3, title: 'Three', status: 'completed', position: 1, updatedAt: '2026-10-15T00:00:00Z' },
+    { id: 4, title: 'Four', status: 'not_started', position: 2, updatedAt: '2026-10-15T00:00:00Z' },
+    { id: 5, title: 'Five', status: 'completed', position: 2, updatedAt: '2026-10-14T00:00:00Z' },
+    { id: 6, title: 'Six', status: 'in_progress', position: 2, updatedAt: '2026-10-15T00:00:00Z' },
   ];
   const element = () => ({
     value: '',
@@ -158,19 +143,14 @@ function setup({
         const id = Number(url.split('/').at(-2));
         const moving = todos.find((item) => item.id === id);
         const { beforeId } = JSON.parse(options.body);
-        const group = todos
-          .filter(
-            (item) =>
-              item.status === moving.status &&
-              (item.priorityLevel || 'medium') === (moving.priorityLevel || 'medium') &&
-              item.id !== id
-          )
-          .sort((a, b) => a.priority - b.priority);
+        const column = todos
+          .filter((item) => item.status === moving.status && item.id !== id)
+          .sort((a, b) => a.position - b.position);
         const index =
-          beforeId === null ? group.length : group.findIndex((item) => item.id === beforeId);
-        group.splice(index, 0, moving);
-        group.forEach((item, position) => {
-          item.priority = position + 1;
+          beforeId === null ? column.length : column.findIndex((item) => item.id === beforeId);
+        column.splice(index, 0, moving);
+        column.forEach((item, position) => {
+          item.position = position + 1;
         });
         return { ok: true, status: 204 };
       }
@@ -218,7 +198,7 @@ test('renders todos in three status columns', async () => {
   }
   assert.match(list.innerHTML, /data-id="1" draggable="true"/);
   assert.doesNotMatch(list.innerHTML, /ここにTODOを移動/);
-  assert.doesNotMatch(list.innerHTML, /priority-select|rank-button|priority-count|todo-status/);
+  assert.doesNotMatch(list.innerHTML, /priority|rank-button|todo-status/);
 });
 
 test('new todo omits status so the API defaults to not started', async () => {
@@ -309,7 +289,7 @@ test('a tap does not move a card', async () => {
   );
 });
 
-test('dropping within a column updates priority before the target card', async () => {
+test('dropping within a column updates position before the target card', async () => {
   const { listeners, calls } = setup();
   await tick();
   const source = { dataset: { id: '4' }, classList: { add() {} } };
@@ -394,20 +374,16 @@ test('drag preview keeps the insertion point when dropping into its opened gap',
     classList: { add() {} },
     getBoundingClientRect: () => ({ top: 100, height: 80 }),
   };
-  const group = {
-    dataset: { level: 'medium' },
-    classList: { add() {} },
-    querySelectorAll: () => [targetCard, source],
-  };
+  const cards = { querySelectorAll: () => [targetCard, source] };
   const column = { dataset: { status: 'not_started' }, classList: { add() {} } };
+  column.querySelector = (selector) => (selector === '.column-cards' ? cards : null);
   listeners.dragstart({
     target: { closest: (selector) => (selector === '.todo' ? source : null) },
     dataTransfer: { setData() {} },
     preventDefault() {},
   });
   const gap = {
-    closest: (selector) =>
-      selector === '.kanban-column' ? column : selector === '.priority-group' ? group : null,
+    closest: (selector) => (selector === '.kanban-column' ? column : null),
   };
   listeners.dragover({ target: gap, clientY: 110, dataTransfer: {}, preventDefault() {} });
   await listeners.drop({ target: gap, clientY: 110, preventDefault() {} });
@@ -435,7 +411,7 @@ test('a failed sort restores the previous order', async () => {
     preventDefault() {},
   });
   assert.match(list.innerHTML, /data-id="1"[\s\S]*data-id="4"/);
-  assert.match(elements.get('#message').textContent, /優先順位の更新に失敗/);
+  assert.match(elements.get('#message').textContent, /並び順の更新に失敗/);
 });
 
 test('reduced motion disables layout animation while preserving sorting', async () => {
@@ -461,30 +437,35 @@ test('reduced motion disables layout animation while preserving sorting', async 
   assert.equal(animations.length, 0);
 });
 
-test('completed cards ignore priority and cannot be reordered within the completed column', async () => {
-  const { list, listeners, calls } = setup();
-  await tick();
-  assert.match(list.innerHTML, /data-status="completed"[\s\S]*data-id="3"[\s\S]*data-id="5"/);
-  const source = { dataset: { id: '5' }, classList: { add() {} } };
-  const column = { dataset: { status: 'completed' } };
-  const target = {
-    dataset: { id: '3' },
-    getBoundingClientRect: () => ({ top: 0, height: 100 }),
-  };
-  listeners.dragstart({
-    target: { closest: (selector) => (selector === '.todo' ? source : null) },
-    dataTransfer: { setData() {} },
-    preventDefault() {},
-  });
-  await listeners.drop({
-    target: { closest: (selector) => (selector === '.todo' ? target : column) },
-    clientY: 20,
-    preventDefault() {},
-  });
-  assert.equal(
-    calls.some(({ url }) => url.endsWith('/todos/5/position')),
-    false
-  );
+test('cards can be reordered within all three status columns', async (t) => {
+  for (const { status, sourceID, targetID } of [
+    { status: 'not_started', sourceID: '4', targetID: 1 },
+    { status: 'in_progress', sourceID: '6', targetID: 2 },
+    { status: 'completed', sourceID: '5', targetID: 3 },
+  ]) {
+    await t.test(status, async () => {
+      const { listeners, calls } = setup();
+      await tick();
+      const source = { dataset: { id: sourceID }, classList: { add() {} } };
+      const target = {
+        dataset: { id: String(targetID) },
+        getBoundingClientRect: () => ({ top: 0, height: 100 }),
+      };
+      const column = { dataset: { status } };
+      listeners.dragstart({
+        target: { closest: (selector) => (selector === '.todo' ? source : null) },
+        dataTransfer: { setData() {} },
+        preventDefault() {},
+      });
+      await listeners.drop({
+        target: { closest: (selector) => (selector === '.todo' ? target : column) },
+        clientY: 20,
+        preventDefault() {},
+      });
+      const move = calls.find(({ url }) => url.endsWith(`/todos/${sourceID}/position`));
+      assert.deepEqual(JSON.parse(move.options.body), { beforeId: targetID });
+    });
+  }
 });
 
 test('completed cards can still be moved to another status', async () => {
@@ -502,191 +483,24 @@ test('completed cards can still be moved to another status', async () => {
   assert.equal(JSON.parse(update.options.body).status, 'not_started');
 });
 
-test('priority groups have independent rank numbers and completed cards have no controls', async () => {
-  const { list } = setup();
-  await tick();
-  const high = list.innerHTML.match(
-    /data-level="high"[\s\S]*?(?=<section class="priority-group" data-level="medium")/
-  )[0];
-  const medium = list.innerHTML.match(
-    /data-level="medium"[\s\S]*?(?=<section class="priority-group" data-level="low")/
-  )[0];
-  assert.match(high, /data-id="6"[\s\S]*?グループ内順位 1/);
-  assert.match(medium, /data-id="1"[\s\S]*?グループ内順位 1/);
-  assert.match(medium, /data-id="4"[\s\S]*?グループ内順位 2/);
-  const completed = list.innerHTML.match(/data-status="completed"[\s\S]*/)[0];
-  assert.doesNotMatch(completed, /todo-rank/);
-});
-
-test('dropping a card into another priority group updates its level', async () => {
+test('dragging to another status updates status without extra fields', async () => {
   const { listeners, calls } = setup();
   await tick();
   const source = { dataset: { id: '1' }, classList: { add() {} } };
-  const column = { dataset: { status: 'not_started' } };
-  const group = { dataset: { level: 'high' } };
-  listeners.dragstart({
-    target: { closest: (selector) => (selector === '.todo' ? source : null) },
-    dataTransfer: { setData() {} },
-    preventDefault() {},
-  });
-  await listeners.drop({
-    target: {
-      closest: (selector) =>
-        selector === '.kanban-column' ? column : selector === '.priority-group' ? group : null,
-    },
-    preventDefault() {},
-  });
-  const update = calls.find(
-    ({ url, options }) => url.endsWith('/todos/1') && options.method === 'PUT'
-  );
-  assert.equal(JSON.parse(update.options.body).priorityLevel, 'high');
-});
-
-test('dragging into an empty priority group still updates its level', async () => {
-  const { listeners, calls } = setup();
-  await tick();
-  const source = { dataset: { id: '2' }, classList: { add() {} } };
   const column = { dataset: { status: 'in_progress' } };
-  const group = { dataset: { level: 'low' } };
   listeners.dragstart({
     target: { closest: (selector) => (selector === '.todo' ? source : null) },
     dataTransfer: { setData() {} },
     preventDefault() {},
   });
   await listeners.drop({
-    target: {
-      closest: (selector) =>
-        selector === '.kanban-column' ? column : selector === '.priority-group' ? group : null,
-    },
-    preventDefault() {},
-  });
-  const update = calls.find(({ url }) => url.endsWith('/todos/2'));
-  assert.equal(JSON.parse(update.options.body).priorityLevel, 'low');
-});
-
-test('column header, group gap, and lower whitespace select the nearest priority', async (t) => {
-  for (const { name, clientY, level } of [
-    { name: 'header', clientY: -20, level: 'high' },
-    { name: 'gap', clientY: 365, level: 'low' },
-    { name: 'lower whitespace', clientY: 700, level: 'low' },
-  ]) {
-    await t.test(name, async () => {
-      const { listeners, calls } = setup();
-      await tick();
-      const groups = [
-        { level: 'high', top: 0, bottom: 80 },
-        { level: 'medium', top: 200, bottom: 280 },
-        { level: 'low', top: 400, bottom: 480 },
-      ].map(({ level: groupLevel, top, bottom }) => ({
-        dataset: { level: groupLevel },
-        getBoundingClientRect: () => ({ top, bottom }),
-      }));
-      const column = {
-        dataset: { status: 'not_started' },
-        querySelectorAll: () => groups,
-      };
-      const source = { dataset: { id: '1' }, classList: { add() {} } };
-      listeners.dragstart({
-        target: { closest: (selector) => (selector === '.todo' ? source : null) },
-        dataTransfer: { setData() {} },
-        preventDefault() {},
-      });
-      await listeners.drop({
-        target: { closest: (selector) => (selector === '.kanban-column' ? column : null) },
-        clientY,
-        preventDefault() {},
-      });
-      const update = calls.find(({ url }) => url.endsWith('/todos/1'));
-      assert.equal(JSON.parse(update.options.body).priorityLevel, level);
-    });
-  }
-});
-
-test('drag hover highlights the priority selected by pointer position', async () => {
-  const { listeners } = setup();
-  await tick();
-  let highlighted = false;
-  const group = {
-    dataset: { level: 'low' },
-    classList: {
-      add: (name) => {
-        highlighted = name === 'is-group-target';
-      },
-    },
-    getBoundingClientRect: () => ({ top: 400, bottom: 480 }),
-  };
-  const column = {
-    dataset: { status: 'not_started' },
-    classList: { add() {} },
-    querySelectorAll: () => [group],
-  };
-  const source = { dataset: { id: '1' }, classList: { add() {} } };
-  listeners.dragstart({
-    target: { closest: (selector) => (selector === '.todo' ? source : null) },
-    dataTransfer: { setData() {} },
-    preventDefault() {},
-  });
-  listeners.dragover({
     target: { closest: (selector) => (selector === '.kanban-column' ? column : null) },
-    clientY: 520,
-    dataTransfer: {},
-    preventDefault() {},
-  });
-  assert.equal(highlighted, true);
-});
-
-test('touch drag uses the nearest priority group in column whitespace', async () => {
-  const { listeners, windowListeners, calls, setDropColumn, flushTimers } = setup();
-  await tick();
-  const ghost = { style: {}, classList: { add() {} }, setAttribute() {}, remove() {} };
-  const card = {
-    dataset: { id: '1' },
-    classList: { add() {}, remove() {} },
-    cloneNode: () => ghost,
-    getBoundingClientRect: () => ({ width: 280 }),
-  };
-  const group = {
-    dataset: { level: 'low' },
-    getBoundingClientRect: () => ({ top: 400, bottom: 480 }),
-  };
-  const column = { dataset: { status: 'not_started' }, querySelectorAll: () => [group] };
-  setDropColumn({ closest: (selector) => (selector === '.kanban-column' ? column : null) });
-  listeners.pointerdown({
-    pointerType: 'touch',
-    pointerId: 9,
-    clientX: 10,
-    clientY: 20,
-    target: { closest: (selector) => (selector === '.todo' ? card : null) },
-  });
-  flushTimers();
-  await windowListeners.pointerup({ pointerId: 9, clientX: 50, clientY: 520 });
-  const update = calls.find(({ url }) => url.endsWith('/todos/1'));
-  assert.equal(JSON.parse(update.options.body).priorityLevel, 'low');
-});
-
-test('dragging to another status and priority group updates both', async () => {
-  const { listeners, calls } = setup();
-  await tick();
-  const source = { dataset: { id: '1' }, classList: { add() {} } };
-  const column = { dataset: { status: 'in_progress' } };
-  const group = { dataset: { level: 'high' } };
-  listeners.dragstart({
-    target: { closest: (selector) => (selector === '.todo' ? source : null) },
-    dataTransfer: { setData() {} },
-    preventDefault() {},
-  });
-  await listeners.drop({
-    target: {
-      closest: (selector) =>
-        selector === '.kanban-column' ? column : selector === '.priority-group' ? group : null,
-    },
     preventDefault() {},
   });
   const update = calls.find(({ url }) => url.endsWith('/todos/1'));
   assert.deepEqual(JSON.parse(update.options.body), {
     title: 'One',
     status: 'in_progress',
-    priorityLevel: 'high',
   });
 });
 

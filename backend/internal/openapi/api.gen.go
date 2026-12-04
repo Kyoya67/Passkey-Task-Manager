@@ -20,27 +20,6 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
-// Defines values for TodoPriorityLevel.
-const (
-	High   TodoPriorityLevel = "high"
-	Low    TodoPriorityLevel = "low"
-	Medium TodoPriorityLevel = "medium"
-)
-
-// Valid indicates whether the value is a known member of the TodoPriorityLevel enum.
-func (e TodoPriorityLevel) Valid() bool {
-	switch e {
-	case High:
-		return true
-	case Low:
-		return true
-	case Medium:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for TodoStatus.
 const (
 	Completed  TodoStatus = "completed"
@@ -83,7 +62,7 @@ type LoginRequest struct {
 
 // MoveTodoRequest defines model for MoveTodoRequest.
 type MoveTodoRequest struct {
-	// BeforeId 移動先の直後にある同じ状態・優先度グループのタスクのID。省略時はグループ末尾へ移動する
+	// BeforeId 移動先の直後にある同じ状態のタスクのID。省略時は状態内の末尾へ移動する
 	BeforeId *int64 `json:"beforeId,omitempty"`
 }
 
@@ -108,11 +87,8 @@ type Todo struct {
 	// Id Example: 1
 	Id int64 `json:"id"`
 
-	// Priority 同じ状態・優先度グループ内の順位。小さいほど上。完了では使用しない
-	Priority int64 `json:"priority"`
-
-	// PriorityLevel 未着手・進行中で使用する優先度（high=高、medium=中、low=小）。省略時は中。完了列では順位付けに使用しない
-	PriorityLevel TodoPriorityLevel `json:"priorityLevel"`
+	// Position 同じ状態の中での表示順。小さいほど上
+	Position int64 `json:"position"`
 
 	// Status 未着手・進行中・完了。省略時は未着手
 	Status TodoStatus `json:"status"`
@@ -127,14 +103,8 @@ type TodoListResponse struct {
 	Todos []Todo `json:"todos"`
 }
 
-// TodoPriorityLevel 未着手・進行中で使用する優先度（high=高、medium=中、low=小）。省略時は中。完了列では順位付けに使用しない
-type TodoPriorityLevel string
-
 // TodoRequest defines model for TodoRequest.
 type TodoRequest struct {
-	// PriorityLevel 未着手・進行中で使用する優先度（high=高、medium=中、low=小）。省略時は中。完了列では順位付けに使用しない
-	PriorityLevel *TodoPriorityLevel `json:"priorityLevel,omitempty"`
-
 	// Status 未着手・進行中・完了。省略時は未着手
 	Status *TodoStatus `json:"status,omitempty"`
 
@@ -224,7 +194,7 @@ type ServerInterface interface {
 	// UpdateTodo タスクのタイトル・状態を更新
 	// (PUT /todos/{id})
 	UpdateTodo(ctx echo.Context, id TodoID) error
-	// MoveTodo タスクを同じ状態・優先度のグループ内で並べ替える
+	// MoveTodo 同じ状態のタスクを並べ替える
 	// (PUT /todos/{id}/position)
 	MoveTodo(ctx echo.Context, id TodoID) error
 }

@@ -8,9 +8,6 @@ const (
 	StatusNotStarted = service.StatusNotStarted
 	StatusInProgress = service.StatusInProgress
 	StatusCompleted  = service.StatusCompleted
-	PriorityHigh     = service.PriorityHigh
-	PriorityMedium   = service.PriorityMedium
-	PriorityLow      = service.PriorityLow
 )
 
 var ErrInvalidPosition = service.ErrInvalidPosition

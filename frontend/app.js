@@ -212,13 +212,7 @@ const columns = [
   { status: 'in_progress', label: '進行中' },
   { status: 'completed', label: '完了' },
 ];
-const priorityLevels = [
-  { value: 'high', label: '高' },
-  { value: 'medium', label: '中' },
-  { value: 'low', label: '小' },
-];
-const priorityLevel = (todo) => todo.priorityLevel || 'medium';
-const sortByPriority = (a, b) => (a.priority ?? 0) - (b.priority ?? 0) || a.id - b.id;
+const sortByPosition = (a, b) => a.position - b.position || a.id - b.id;
 let currentTodos = new Map();
 let draggedTodoID = null;
 let draggedCard = null;
@@ -242,10 +236,10 @@ const animateLayout = (previousPositions) => {
   }
 };
 
-const renderCard = (todo, rank = null) => `
+const renderCard = (todo) => `
   <article class="todo" data-id="${escapeHTML(todo.id)}" draggable="true">
     <div class="todo-details">
-      <div class="todo-title-row">${rank === null ? '' : `<span class="todo-rank" aria-label="グループ内順位 ${rank}">${rank}</span>`}<p class="todo-title"></p></div>
+      <p class="todo-title"></p>
       <p class="todo-meta">更新：${new Date(todo.updatedAt).toLocaleString('ja-JP')}</p>
     </div>
     <div class="todo-actions">
@@ -264,24 +258,10 @@ const renderBoard = (todos) => {
   currentTodos = new Map(todos.map((todo) => [String(todo.id), todo]));
   list.innerHTML = columns
     .map(({ status, label }) => {
-      const cards = todos.filter((todo) => todo.status === status);
-      const contents =
-        status === 'completed'
-          ? `<div class="column-cards">${cards
-              .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt) || b.id - a.id)
-              .map((todo) => renderCard(todo))
-              .join('')}</div>`
-          : priorityLevels
-              .map(({ value, label }) => {
-                const groupCards = cards
-                  .filter((todo) => priorityLevel(todo) === value)
-                  .sort(sortByPriority);
-                return `<section class="priority-group" data-level="${value}" aria-label="優先度 ${label}"><div class="priority-group-heading"><span class="priority-dot priority-${value}"></span><h4>優先度：${label}</h4></div><div class="column-cards">${groupCards.map((todo, index) => renderCard(todo, index + 1)).join('')}</div></section>`;
-              })
-              .join('');
+      const cards = todos.filter((todo) => todo.status === status).sort(sortByPosition);
       return `<section class="kanban-column" data-status="${status}" aria-label="${label}">
         <div class="column-heading"><h3>${label}</h3><span class="column-count">${cards.length}</span></div>
-        ${contents}
+        <div class="column-cards">${cards.map((todo) => renderCard(todo)).join('')}</div>
       </section>`;
     })
     .join('');
@@ -298,17 +278,9 @@ const clearDrag = () => {
   draggedCard = null;
   dragPlacement = null;
   list
-    .querySelectorAll(
-      '.is-drop-target, .is-group-target, .is-dragging, .is-drop-before, .is-drop-after'
-    )
+    .querySelectorAll('.is-drop-target, .is-dragging, .is-drop-before, .is-drop-after')
     .forEach((element) => {
-      element.classList.remove(
-        'is-drop-target',
-        'is-group-target',
-        'is-dragging',
-        'is-drop-before',
-        'is-drop-after'
-      );
+      element.classList.remove('is-drop-target', 'is-dragging', 'is-drop-before', 'is-drop-after');
     });
 };
 
@@ -341,16 +313,11 @@ const reorderDuringDrag = (card, target, after) => {
 const highlightPosition = (target, id, clientY) => {
   const column = target?.closest('.kanban-column');
   const todo = currentTodos.get(String(id));
-  const group = nearestPriorityGroup(column, target, clientY);
+  const parent = column?.querySelector('.column-cards');
   let card = null;
   let after = false;
-  if (
-    todo &&
-    column?.dataset.status === todo.status &&
-    todo.status !== 'completed' &&
-    group?.dataset.level === priorityLevel(todo)
-  ) {
-    const cards = [...(group.querySelectorAll?.('.todo') || [])].filter(
+  if (todo && column?.dataset.status === todo.status && parent) {
+    const cards = [...parent.querySelectorAll('.todo')].filter(
       (item) => item.dataset.id !== String(id)
     );
     if (cards.length) {
@@ -375,7 +342,6 @@ const highlightPosition = (target, id, clientY) => {
     ? {
         sourceID: String(id),
         status: todo.status,
-        level: priorityLevel(todo),
         targetID: card.dataset.id,
         after,
       }
@@ -407,32 +373,6 @@ const highlightColumn = (column) => {
   column?.classList.add('is-drop-target');
 };
 
-const highlightGroup = (group) => {
-  list.querySelectorAll('.is-group-target').forEach((target) => {
-    if (target !== group) target.classList.remove('is-group-target');
-  });
-  group?.classList.add('is-group-target');
-};
-
-const nearestPriorityGroup = (column, target, clientY) => {
-  if (!column || column.dataset.status === 'completed') return null;
-  const hovered = target?.closest('.priority-group');
-  if (hovered) return hovered;
-  if (!Number.isFinite(clientY)) return null;
-  const groups = column.querySelectorAll?.('.priority-group') || [];
-  let nearest = null;
-  let shortestDistance = Infinity;
-  for (const group of groups) {
-    const { top, bottom } = group.getBoundingClientRect();
-    const distance = Math.max(top - clientY, clientY - bottom, 0);
-    if (distance < shortestDistance) {
-      nearest = group;
-      shortestDistance = distance;
-    }
-  }
-  return nearest;
-};
-
 const clearTouchDrag = () => {
   if (!touchDrag) return;
   clearTimeout(touchDrag.timer);
@@ -442,7 +382,6 @@ const clearTouchDrag = () => {
     touchDrag.card.releasePointerCapture(touchDrag.pointerId);
   }
   highlightColumn(null);
-  highlightGroup(null);
   dragPlacement = null;
   list.querySelectorAll('.is-drop-before, .is-drop-after').forEach((card) => {
     card.classList.remove('is-drop-before', 'is-drop-after');
@@ -450,32 +389,27 @@ const clearTouchDrag = () => {
   touchDrag = null;
 };
 
-const updateStatus = async (id, status, level = null) => {
+const updateStatus = async (id, status) => {
   const todo = currentTodos.get(String(id));
   if (!todo || statusBusy) return;
-  const nextLevel = level || priorityLevel(todo);
-  if (todo.status === status && priorityLevel(todo) === nextLevel) return;
+  if (todo.status === status) return;
   const previousTodos = [...currentTodos.values()];
-  const nextPriority =
+  const nextPosition =
     Math.max(
       0,
-      ...previousTodos
-        .filter((item) => item.status === status && priorityLevel(item) === nextLevel)
-        .map((item) => item.priority || 0)
+      ...previousTodos.filter((item) => item.status === status).map((item) => item.position || 0)
     ) + 1;
   statusBusy = true;
   list.setAttribute('aria-busy', 'true');
   renderBoard(
     previousTodos.map((item) =>
-      String(item.id) === String(id)
-        ? { ...item, status, priorityLevel: nextLevel, priority: nextPriority }
-        : item
+      String(item.id) === String(id) ? { ...item, status, position: nextPosition } : item
     )
   );
   try {
     await request(`/todos/${id}`, {
       method: 'PUT',
-      body: JSON.stringify({ title: todo.title, status, priorityLevel: nextLevel }),
+      body: JSON.stringify({ title: todo.title, status }),
     });
     if (await load()) show('');
   } catch (error) {
@@ -490,13 +424,13 @@ const updateStatus = async (id, status, level = null) => {
     list.removeAttribute('aria-busy');
   }
 };
-const movePriority = async (id, targetID, after = false) => {
+const moveTodoPosition = async (id, targetID, after = false) => {
   const todo = currentTodos.get(String(id));
-  if (!todo || todo.status === 'completed' || statusBusy) return;
+  if (!todo || statusBusy) return;
   const previousTodos = [...currentTodos.values()];
   const originalOrder = previousTodos
-    .filter((item) => item.status === todo.status && priorityLevel(item) === priorityLevel(todo))
-    .sort(sortByPriority)
+    .filter((item) => item.status === todo.status)
+    .sort(sortByPosition)
     .map((item) => String(item.id));
   const ids = originalOrder.filter((itemID) => itemID !== String(id));
   let index = targetID ? ids.indexOf(String(targetID)) : ids.length;
@@ -511,7 +445,7 @@ const movePriority = async (id, targetID, after = false) => {
   list.setAttribute('aria-busy', 'true');
   renderBoard(
     previousTodos.map((item) =>
-      ranks.has(String(item.id)) ? { ...item, priority: ranks.get(String(item.id)) } : item
+      ranks.has(String(item.id)) ? { ...item, position: ranks.get(String(item.id)) } : item
     )
   );
   try {
@@ -523,7 +457,7 @@ const movePriority = async (id, targetID, after = false) => {
   } catch (error) {
     if (error.status === 401) showAuth('セッションが切れました。パスキーでログインしてください。');
     else {
-      show(`優先順位の更新に失敗しました（${error.message}）`, true);
+      show(`並び順の更新に失敗しました（${error.message}）`, true);
       renderBoard(previousTodos);
     }
   } finally {
@@ -535,27 +469,16 @@ const dropTodo = async (id, column, target, clientY, placement = null) => {
   if (!column) return;
   const todo = currentTodos.get(String(id));
   if (!todo) return;
-  const level = nearestPriorityGroup(column, target, clientY)?.dataset.level || priorityLevel(todo);
-  if (
-    todo.status !== column.dataset.status ||
-    (column.dataset.status !== 'completed' && level !== priorityLevel(todo))
-  ) {
-    return updateStatus(id, column.dataset.status, level);
-  }
-  if (todo.status === 'completed') return;
-  if (
-    placement?.sourceID === String(id) &&
-    placement.status === todo.status &&
-    placement.level === level
-  ) {
-    return movePriority(id, placement.targetID, placement.after);
+  if (todo.status !== column.dataset.status) return updateStatus(id, column.dataset.status);
+  if (placement?.sourceID === String(id) && placement.status === todo.status) {
+    return moveTodoPosition(id, placement.targetID, placement.after);
   }
   const card = target?.closest('.todo');
   const targetID = card?.dataset.id;
   const midpoint = card?.getBoundingClientRect
     ? card.getBoundingClientRect().top + card.getBoundingClientRect().height / 2
     : 0;
-  return movePriority(id, targetID, Boolean(card && clientY > midpoint));
+  return moveTodoPosition(id, targetID, Boolean(card && clientY > midpoint));
 };
 async function load() {
   try {
@@ -613,18 +536,9 @@ list.addEventListener('dragstart', (event) => {
 list.addEventListener('dragover', (event) => {
   const column = event.target.closest('.kanban-column');
   if (!column || !draggedTodoID || statusBusy) return;
-  if (
-    column.dataset.status === 'completed' &&
-    currentTodos.get(draggedTodoID)?.status === 'completed'
-  ) {
-    highlightColumn(null);
-    highlightPosition(null, draggedTodoID, event.clientY);
-    return;
-  }
   event.preventDefault();
   event.dataTransfer.dropEffect = 'move';
   highlightColumn(column);
-  highlightGroup(nearestPriorityGroup(column, event.target, event.clientY));
   highlightPosition(event.target, draggedTodoID, event.clientY);
 });
 list.addEventListener('drop', async (event) => {
@@ -685,11 +599,7 @@ window.addEventListener('pointermove', (event) => {
   touchDrag.ghost.style.top = `${event.clientY}px`;
   const target = document.elementFromPoint(event.clientX, event.clientY);
   const column = target?.closest('.kanban-column');
-  const sameCompleted =
-    column?.dataset.status === 'completed' &&
-    currentTodos.get(touchDrag.id)?.status === 'completed';
-  highlightColumn(sameCompleted ? null : column);
-  highlightGroup(sameCompleted ? null : nearestPriorityGroup(column, target, event.clientY));
+  highlightColumn(column);
   highlightPosition(target, touchDrag.id, event.clientY);
 });
 window.addEventListener('pointerup', async (event) => {
