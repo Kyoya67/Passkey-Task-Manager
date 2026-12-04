@@ -106,6 +106,32 @@ textarea,
   color: #687670;
   line-height: 1.5;
 }
+.passkey-name-label {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.passkey-name-input {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 18px;
+  padding: 10px 12px;
+  border: 1px solid #cbd8d1;
+  border-radius: 10px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.72);
+  font: inherit;
+}
+.passkey-name-input:focus-visible {
+  outline: 3px solid rgba(22, 129, 109, 0.25);
+  border-color: var(--status-success);
+}
+.passkey-name-help {
+  margin: -10px 0 18px;
+  color: #687670;
+  font-size: 13px;
+  line-height: 1.5;
+}
 .auth-option .button {
   margin-top: auto;
 }

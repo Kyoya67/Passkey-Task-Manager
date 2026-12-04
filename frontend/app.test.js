@@ -13,6 +13,7 @@ function setup({
   trackLayout = false,
   reducedMotion = false,
   firstTodoTitle = 'One',
+  webAuthn = false,
 } = {}) {
   const listeners = {};
   const windowListeners = {};
@@ -45,6 +46,7 @@ function setup({
     setAttribute(name, value) {
       this[name] = value;
     },
+    focus() {},
     addEventListener(type, handler) {
       this.listeners ??= {};
       this.listeners[type] = handler;
@@ -82,13 +84,13 @@ function setup({
   const elements = new Map([
     ['#todo-list', list],
     ...[
-      '#api-url',
       '#message',
       '#search-title',
       '#auth-dialog',
       '#todo-app',
       '#auth-status',
       '#register-passkey',
+      '#passkey-name',
       '#login-passkey',
       '#search-form',
       '#todo-form',
@@ -119,6 +121,7 @@ function setup({
     },
     window: {
       location: { hostname: 'localhost' },
+      PublicKeyCredential: webAuthn ? class PublicKeyCredential {} : undefined,
       matchMedia: () => ({ matches: reducedMotion }),
       localStorage: {
         getItem: (key) => storage.get(key) ?? null,
@@ -128,7 +131,7 @@ function setup({
         windowListeners[type] = handler;
       },
     },
-    navigator: {},
+    navigator: webAuthn ? { credentials: { create: async () => null } } : {},
     URLSearchParams,
     setTimeout: (callback) => {
       const id = nextTimer++;
@@ -184,10 +187,30 @@ function setup({
   };
 }
 
+test('registration sends the entered passkey name to the begin endpoint', async () => {
+  const { elements, calls } = setup({ webAuthn: true });
+  await tick();
+  elements.get('#passkey-name').value = 'Kyoya iPhone';
+  await elements.get('#register-passkey').listeners.click();
+  const begin = calls.find(({ url }) => url.endsWith('/auth/registration/begin'));
+  assert.deepEqual(JSON.parse(begin.options.body), { name: 'Kyoya iPhone' });
+});
+
+test('registration does not call the API when the passkey name is blank', async () => {
+  const { elements, calls } = setup({ webAuthn: true });
+  await tick();
+  await elements.get('#register-passkey').listeners.click();
+  assert.equal(
+    calls.some(({ url }) => url.endsWith('/auth/registration/begin')),
+    false
+  );
+  assert.match(elements.get('#auth-status').textContent, /1〜64文字/);
+});
+
 test('renders todos in three status columns', async () => {
   const { list, elements, calls } = setup();
   await tick();
-  assert.equal(elements.get('#api-url').textContent, 'http://localhost:8080');
+  assert.equal(elements.has('#api-url'), false);
   assert.equal(
     calls.some(({ url }) => url.endsWith('/health')),
     false

@@ -26,10 +26,12 @@ type fakeRegistrationService struct {
 	err                     error
 	beginCalls, finishCalls int
 	token                   string
+	name                    string
 }
 
-func (f *fakeRegistrationService) BeginRegistration(context.Context) (string, *protocol.CredentialCreation, error) {
+func (f *fakeRegistrationService) BeginRegistration(_ context.Context, name string) (string, *protocol.CredentialCreation, error) {
 	f.beginCalls++
+	f.name = name
 	return "registration-token", &protocol.CredentialCreation{}, f.err
 }
 func (f *fakeRegistrationService) FinishRegistration(_ context.Context, token string, _ *protocol.ParsedCredentialCreationData) error {
@@ -49,9 +51,14 @@ func TestRegistrationHandler(t *testing.T) {
 		err                                       error
 		status, calls                             int
 	}{
-		{name: "begin", endpoint: "begin", origin: "http://localhost:3000", status: 200, calls: 1},
-		{name: "begin internal error", endpoint: "begin", origin: "http://localhost:3000", err: errors.New("secret database password"), status: 503, calls: 1},
+		{name: "begin", endpoint: "begin", origin: "http://localhost:3000", contentType: "application/json", body: `{"name":"Alice"}`, status: 200, calls: 1},
+		{name: "begin internal error", endpoint: "begin", origin: "http://localhost:3000", contentType: "application/json", body: `{"name":"Alice"}`, err: errors.New("secret database password"), status: 503, calls: 1},
+		{name: "begin invalid name", endpoint: "begin", origin: "http://localhost:3000", contentType: "application/json", body: `{"name":" "}`, err: authService.ErrInvalidPasskeyName, status: 400, calls: 1},
 		{name: "missing origin", endpoint: "begin", status: 403},
+		{name: "begin missing name", endpoint: "begin", origin: "http://localhost:3000", contentType: "application/json", body: `{}`, err: authService.ErrInvalidPasskeyName, status: 400, calls: 1},
+		{name: "begin wrong content type", endpoint: "begin", origin: "http://localhost:3000", contentType: "text/plain", body: `{"name":"Alice"}`, status: 415},
+		{name: "begin malformed JSON", endpoint: "begin", origin: "http://localhost:3000", contentType: "application/json", body: `{`, status: 400},
+		{name: "begin oversized body", endpoint: "begin", origin: "http://localhost:3000", contentType: "application/json", body: `{"name":"` + strings.Repeat("a", 2<<10) + `"}`, status: 400},
 		{name: "wrong origin", endpoint: "finish", origin: "https://evil.example", status: 403},
 		{name: "finish", endpoint: "finish", origin: "http://localhost:3000", contentType: "application/json", body: string(body), status: 204, calls: 1},
 		{name: "verification error", endpoint: "finish", origin: "http://localhost:3000", contentType: "application/json", body: string(body), err: ErrInvalidRegistration, status: 400, calls: 1},
@@ -83,7 +90,7 @@ func TestRegistrationHandler(t *testing.T) {
 			if strings.Contains(w.Body.String(), "secret") {
 				t.Fatal("internal error leaked")
 			}
-			if tc.name == "begin" && (w.Header().Get("Cache-Control") != "no-store" || !strings.Contains(w.Body.String(), "registration-token")) {
+			if tc.name == "begin" && (w.Header().Get("Cache-Control") != "no-store" || !strings.Contains(w.Body.String(), "registration-token") || service.name != "Alice") {
 				t.Fatal("missing no-store or token")
 			}
 			if tc.name == "finish" && (service.token != "registration-token" || w.Body.Len() != 0) {
@@ -137,7 +144,7 @@ func TestRegistrationHTTPIntegration(t *testing.T) {
 		e.ServeHTTP(res, r)
 		return res
 	}
-	res := call("/begin", "")
+	res := call("/begin", `{"name":"Integration User"}`)
 	if res.Code != 200 {
 		t.Fatalf("begin: %d %s", res.Code, res.Body.String())
 	}

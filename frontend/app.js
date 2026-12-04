@@ -1,4 +1,3 @@
-const apiInput = document.querySelector('#api-url');
 const list = document.querySelector('#todo-list');
 const message = document.querySelector('#message');
 const searchTitle = document.querySelector('#search-title');
@@ -6,6 +5,7 @@ const authDialog = document.querySelector('#auth-dialog');
 const todoApp = document.querySelector('#todo-app');
 const authStatus = document.querySelector('#auth-status');
 const passkeyButton = document.querySelector('#register-passkey');
+const passkeyName = document.querySelector('#passkey-name');
 const loginButton = document.querySelector('#login-passkey');
 const themeToggles = document.querySelectorAll('[data-theme-toggle]');
 let theme = 'light';
@@ -34,7 +34,6 @@ for (const toggle of themeToggles) {
 const defaultAPIURL = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
   ? 'http://localhost:8080'
   : 'https://api.passkey-task-manager.kyo8.dev';
-apiInput.textContent = defaultAPIURL;
 const apiURL = () => {
   return defaultAPIURL;
 };
@@ -142,6 +141,12 @@ const login = async (afterRegistration = false) => {
   }
 };
 passkeyButton.addEventListener('click', async () => {
+  const name = passkeyName.value.trim();
+  if (!name || [...name].length > 64) {
+    showAuthStatus('パスキー登録名を1〜64文字で入力してください。', true);
+    passkeyName.focus();
+    return;
+  }
   if (!window.PublicKeyCredential || !navigator.credentials?.create) {
     showAuthStatus('このブラウザではパスキーを利用できません。', true);
     return;
@@ -153,6 +158,7 @@ passkeyButton.addEventListener('click', async () => {
     // registrationIdはRedisのキー
     const { registrationId, options } = await request('/auth/registration/begin', {
       method: 'POST',
+      body: JSON.stringify({ name }),
     });
     // publicKeyは公開鍵そのものではなく、パスキーを作るための登録条件・指示書
     const publicKey = options.publicKey;

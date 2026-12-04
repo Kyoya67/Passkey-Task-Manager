@@ -10,9 +10,9 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 `webauthn.go`では、次の観点をテストしている。ローカル・本番のRP IDとOriginでの初期化、不正な設定の拒否、discoverable credentialとユーザー検証の必須設定を確認する。
 
-`handler.go`では、次の観点をテストしている。Fake ServiceによるHTTPステータスの変換、Origin・Content-Type・JSON・本文サイズの確認、内部エラーの非公開、登録開始レスポンスのキャッシュ抑止を確認する。
+`handler.go`では、次の観点をテストしている。Fake ServiceによるHTTPステータスの変換、Origin・Content-Type・JSON・本文サイズの確認、名前入力の受け渡しと不正名の400応答、内部エラーの非公開、登録開始レスポンスのキャッシュ抑止を確認する。
 
-`service.go`では、次の観点をテストしている。保存先をFakeに差し替え、実WebAuthnライブラリと合成したnone attestationを使って登録成功、異なるChallenge・Origin・RP ID、ユーザー検証なし、期限切れ、ユーザーID不一致、再送を検証する。検証失敗時は保存先を呼ばず、登録IDを消費すること、DB障害と不正なCredentialを扱うことも確認する。
+`service.go`では、次の観点をテストしている。入力名の空白除去・空欄・64文字上限、WebAuthnユーザー名・表示名への反映を確認する。保存先をFakeに差し替え、実WebAuthnライブラリと合成したnone attestationを使って登録成功、異なるChallenge・Origin・RP ID、ユーザー検証なし、期限切れ、ユーザーID不一致、再送を検証する。検証失敗時は保存先を呼ばず、登録IDを消費すること、DB障害と不正なCredentialを扱うことも確認する。
 
 `repository.go`では、次の観点をテストしている。トランザクション開始失敗、実DBへのユーザーとCredentialの保存、Credential ID重複時にユーザー作成もロールバックすることを確認する。
 
@@ -26,11 +26,11 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 |---|---|---:|
 | webauthn.go | NewWebAuthn | 100.0% |
 | handler.go | NewHandler | 100.0% |
-|  | BeginRegistration | 100.0% |
+|  | BeginRegistration | 95.0% |
 |  | FinishRegistration | 95.7% |
 |  | checkOrigin | 100.0% |
 | service.go | NewService | 100.0% |
-|  | BeginRegistration | 82.4% |
+|  | BeginRegistration | 85.7% |
 |  | FinishRegistration | 100.0% |
 |  | WebAuthnID | 100.0% |
 |  | WebAuthnName | 100.0% |
@@ -182,7 +182,7 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 | internal/repository/auth | 61.4% |
 | internal/repository/todo | 11.3% |
 | internal/router | 100.0% |
-| internal/service/auth | 89.2% |
+| internal/service/auth | 89.5% |
 | internal/service/todo | 94.4% |
 | **全パッケージ合計** | **56.8%** |
 
