@@ -117,7 +117,9 @@ const login = async (afterRegistration = false) => {
             clientDataJSON: toBase64URL(credential.response.clientDataJSON),
             authenticatorData: toBase64URL(credential.response.authenticatorData),
             signature: toBase64URL(credential.response.signature),
-            userHandle: credential.response.userHandle,
+            userHandle: credential.response.userHandle
+              ? toBase64URL(credential.response.userHandle)
+              : '',
           },
           clientExtensionResults: credential.getClientExtensionResults(),
           authenticatorAttachment: credential.authenticatorAttachment ?? undefined,
