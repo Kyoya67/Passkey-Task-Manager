@@ -33,7 +33,6 @@ type registrationStore interface {
 	Consume(context.Context, [32]byte) (Registration, error)
 }
 
-// Registration is server-side ceremony state, never accepted from a client.
 type Registration struct {
 	Session webauthn.SessionData
 }
@@ -143,7 +142,6 @@ func (u registrationUser) WebAuthnCredentials() []webauthn.Credential { return n
 
 var ErrInvalidLogin = errors.New("invalid or expired login")
 
-// loginRejection carries only a fixed diagnostic label; never include credential data.
 type loginRejection struct{ reason string }
 
 func (e loginRejection) Error() string { return ErrInvalidLogin.Error() }

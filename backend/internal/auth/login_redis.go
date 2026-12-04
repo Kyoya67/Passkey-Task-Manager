@@ -85,7 +85,6 @@ func (s *SessionStore) Save(ctx context.Context, hash [32]byte, userID [16]byte)
 	return nil
 }
 
-// Load validates the opaque cookie and returns the user ID stored in Redis.
 func (s *SessionStore) Load(ctx context.Context, token string) ([16]byte, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil || len(raw) != 32 {
@@ -107,7 +106,6 @@ func (s *SessionStore) Load(ctx context.Context, token string) ([16]byte, error)
 	return userID, nil
 }
 
-// Revoke removes the server-side session. Deleting an expired key is harmless.
 func (s *SessionStore) Revoke(ctx context.Context, token string) error {
 	raw, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil || len(raw) != 32 {

@@ -33,8 +33,6 @@ func NewRepository(queries todoQueries, db transactionStarter) *Repository {
 	}
 }
 
-// Move places a TODO immediately before another TODO in the same status and priority group.
-// A nil beforeID appends it to the end. The user row serializes moves per owner.
 func (r *Repository) Move(ctx context.Context, userID [16]byte, id int64, beforeID *int64) error {
 	if r.db == nil {
 		return errors.New("todo transaction database is not configured")

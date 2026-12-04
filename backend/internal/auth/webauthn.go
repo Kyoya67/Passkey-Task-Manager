@@ -9,8 +9,6 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 )
 
-// NewWebAuthn creates the relying party configuration used by registration and login.
-// rpID is a domain without a scheme or port; origin is the browser-facing origin.
 func NewWebAuthn(rpID, origin string) (*webauthn.WebAuthn, error) {
 	if strings.TrimSpace(rpID) == "" || strings.TrimSpace(origin) == "" {
 		return nil, fmt.Errorf("RP ID and origin are required")
@@ -24,7 +22,6 @@ func NewWebAuthn(rpID, origin string) (*webauthn.WebAuthn, error) {
 		RPDisplayName: "Kyoya67 TODO",
 		RPOrigins:     []string{origin},
 		AuthenticatorSelection: protocol.AuthenticatorSelection{
-			// ResidentKeyRequirementRequiredでディスカバラブルを設定する
 			ResidentKey:      protocol.ResidentKeyRequirementRequired,
 			UserVerification: protocol.VerificationRequired,
 		},

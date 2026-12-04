@@ -17,18 +17,15 @@ type sessionLoader interface {
 
 type userIDContextKey struct{}
 
-// UserID returns the user authenticated for this request.
 func UserID(ctx context.Context) ([16]byte, bool) {
 	id, ok := ctx.Value(userIDContextKey{}).([16]byte)
 	return id, ok
 }
 
-// WithUserID attaches an already verified user ID to a request context.
 func WithUserID(ctx context.Context, id [16]byte) context.Context {
 	return context.WithValue(ctx, userIDContextKey{}, id)
 }
 
-// RequireTodoSession protects only the TODO routes. Auth and health remain public.
 func RequireTodoSession(sessions sessionLoader) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {

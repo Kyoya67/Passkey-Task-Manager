@@ -18,7 +18,6 @@ type challengeRedis interface {
 	GetDel(context.Context, string) *redis.StringCmd
 }
 
-// RegistrationChallengeStore keeps registration ceremony state across backend restarts and tasks.
 type RegistrationChallengeStore struct{ client challengeRedis }
 
 func NewRegistrationChallengeStore(client challengeRedis) *RegistrationChallengeStore {

@@ -72,7 +72,6 @@ func newTestService(t *testing.T) (*Service, *fakeAccounts, *fakeRegistrations) 
 	return NewService(RegistrationDependencies{Verifier: w, Accounts: a, Challenges: r}, LoginDependencies{}), a, r
 }
 
-// Synthetic "none" attestation exercises the real library without a physical authenticator.
 func registrationResponse(t *testing.T, challenge, origin, rpID string, flags byte) protocol.CredentialCreationResponse {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)

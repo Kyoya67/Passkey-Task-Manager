@@ -13,7 +13,6 @@ import (
 
 const rateWindowSeconds = 60
 
-// This script ensures the increment and initial expiry are atomic.
 var authRateScript = redis.NewScript(`local count = redis.call("INCR", KEYS[1])
 if count == 1 then redis.call("EXPIRE", KEYS[1], ARGV[1]) end
 return count`)
@@ -22,9 +21,6 @@ type authRateCounter interface {
 	Run(context.Context, redis.Scripter, []string, ...interface{}) *redis.Cmd
 }
 
-// AuthRateLimit limits sensitive unauthenticated auth routes by client IP.
-// The app must only be reachable through an ALB using the default append
-// X-Forwarded-For mode; its final XFF value is added by the trusted ALB.
 func AuthRateLimit(client *redis.Client, localDevelopment bool) echo.MiddlewareFunc {
 	return authRateLimit(client, authRateScript, localDevelopment)
 }
@@ -57,8 +53,6 @@ func authRateLimit(client *redis.Client, script authRateCounter, localDevelopmen
 			if ip == "" {
 				return c.NoContent(http.StatusServiceUnavailable)
 			}
-			// Distinct fixed route buckets prevent a flood of one route
-			// from consuming the allowance of another.
 			key := "auth_rate:" + c.Request().URL.Path + ":" + ip
 			count, err := script.Run(c.Request().Context(), client, []string{key}, rateWindowSeconds).Int64()
 			if err != nil {

@@ -14,7 +14,6 @@ try {
     window.localStorage?.getItem('todo-theme') ||
     (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 } catch {
-  /* Storage may be disabled. */
 }
 const setTheme = (nextTheme) => {
   theme = nextTheme;
@@ -28,7 +27,6 @@ const setTheme = (nextTheme) => {
   try {
     window.localStorage?.setItem('todo-theme', theme);
   } catch {
-    /* Storage may be disabled. */
   }
 };
 setTheme(theme);
@@ -74,7 +72,6 @@ const showTodoApp = () => {
   todoApp.hidden = false;
   if (authDialog.open) authDialog.close();
 };
-// A session is required; Escape must not reveal the TODO controls.
 authDialog.addEventListener('cancel', (event) => event.preventDefault());
 const fromBase64URL = (value) => {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
@@ -288,7 +285,6 @@ const renderBoard = (todos) => {
       </section>`;
     })
     .join('');
-  // Treat API-provided titles as text, never as HTML markup.
   for (const card of list.querySelectorAll('.todo')) {
     const title = card.querySelector('.todo-title');
     const todo = currentTodos.get(card.dataset.id);
@@ -316,11 +312,10 @@ const clearDrag = () => {
     });
 };
 
-// Animate neighbouring cards when the dragged card changes its place in the DOM.
 const reorderDuringDrag = (card, target, after) => {
   const parent = target?.parentElement;
   if (!card || !parent || card === target || !parent.insertBefore) return;
-  if (card.parentElement !== parent) return; // Cross-group moves are persisted on drop.
+  if (card.parentElement !== parent) return;
   if (after ? target.nextElementSibling === card : card.nextElementSibling === target) return;
   const before = new Map(
     [...parent.querySelectorAll('.todo')].map((element) => [

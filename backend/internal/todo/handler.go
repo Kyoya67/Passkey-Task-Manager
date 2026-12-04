@@ -22,8 +22,6 @@ type todoService interface {
 
 type Handler struct{ service todoService }
 
-// serviceUnavailable records only the operation and failure stage. The raw error
-// may contain SQL details or input data, so it must not be logged or returned.
 func serviceUnavailable(c echo.Context, operation string) error {
 	c.Logger().Errorf("todo request failed: operation=%s stage=service", operation)
 	return c.NoContent(http.StatusServiceUnavailable)
