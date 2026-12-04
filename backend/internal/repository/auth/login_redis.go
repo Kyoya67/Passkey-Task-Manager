@@ -10,13 +10,14 @@ import (
 	"fmt"
 	"time"
 
+	service "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/redis/go-redis/v9"
 )
 
 const loginKeyPrefix = "webauthn:login:"
 const sessionKeyPrefix = "session:"
-const sessionLifetime = 24 * time.Hour
+const SessionLifetime = 24 * time.Hour
 
 var ErrSessionNotFound = errors.New("session not found or expired")
 
@@ -26,16 +27,18 @@ type sessionRedis interface {
 	Del(context.Context, ...string) *redis.IntCmd
 }
 
-type LoginStore struct{ client challengeRedis }
+type LoginChallengeStore struct{ client challengeRedis }
 
-func NewLoginStore(client challengeRedis) *LoginStore { return &LoginStore{client: client} }
+func NewLoginChallengeStore(client challengeRedis) *LoginChallengeStore {
+	return &LoginChallengeStore{client: client}
+}
 
 func loginKey(hash [32]byte) string { return loginKeyPrefix + hex.EncodeToString(hash[:]) }
 
-func (s *LoginStore) Save(ctx context.Context, hash [32]byte, session webauthn.SessionData) error {
+func (s *LoginChallengeStore) Save(ctx context.Context, hash [32]byte, session webauthn.SessionData) error {
 	ttl := time.Until(session.Expires)
 	if ttl <= 0 {
-		return ErrInvalidLogin
+		return service.ErrInvalidLogin
 	}
 	data, err := json.Marshal(session)
 	if err != nil {
@@ -51,10 +54,10 @@ func (s *LoginStore) Save(ctx context.Context, hash [32]byte, session webauthn.S
 	return nil
 }
 
-func (s *LoginStore) Consume(ctx context.Context, hash [32]byte) (webauthn.SessionData, error) {
+func (s *LoginChallengeStore) Consume(ctx context.Context, hash [32]byte) (webauthn.SessionData, error) {
 	data, err := s.client.GetDel(ctx, loginKey(hash)).Bytes()
 	if errors.Is(err, redis.Nil) {
-		return webauthn.SessionData{}, ErrInvalidLogin
+		return webauthn.SessionData{}, service.ErrInvalidLogin
 	}
 	if err != nil {
 		return webauthn.SessionData{}, fmt.Errorf("consume login challenge: %w", err)
@@ -73,7 +76,7 @@ func NewSessionStore(client sessionRedis) *SessionStore { return &SessionStore{c
 func sessionKey(hash [32]byte) string { return sessionKeyPrefix + hex.EncodeToString(hash[:]) }
 
 func (s *SessionStore) Save(ctx context.Context, hash [32]byte, userID [16]byte) error {
-	created, err := s.client.SetNX(ctx, sessionKey(hash), userID[:], sessionLifetime).Result()
+	created, err := s.client.SetNX(ctx, sessionKey(hash), userID[:], SessionLifetime).Result()
 	if err != nil {
 		return fmt.Errorf("save session: %w", err)
 	}
@@ -83,7 +86,6 @@ func (s *SessionStore) Save(ctx context.Context, hash [32]byte, userID [16]byte)
 	return nil
 }
 
-// Load validates the opaque cookie and returns the user ID stored in Redis.
 func (s *SessionStore) Load(ctx context.Context, token string) ([16]byte, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil || len(raw) != 32 {
@@ -105,7 +107,6 @@ func (s *SessionStore) Load(ctx context.Context, token string) ([16]byte, error)
 	return userID, nil
 }
 
-// Revoke removes the server-side session. Deleting an expired key is harmless.
 func (s *SessionStore) Revoke(ctx context.Context, token string) error {
 	raw, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil || len(raw) != 32 {

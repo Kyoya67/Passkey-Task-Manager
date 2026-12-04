@@ -7,8 +7,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// RequireTodoOrigin rejects cross-origin state-changing requests to TODO routes.
-// CORS alone does not prevent requests from being sent.
 func RequireTodoOrigin(allowedOrigins []string) echo.MiddlewareFunc {
 	allowed := make(map[string]struct{}, len(allowedOrigins))
 	for _, origin := range allowedOrigins {

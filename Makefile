@@ -1,4 +1,13 @@
-.PHONY: db-migrate-up db-migrate-down db-migrate-force db-migrate-ecs ecs-start ecs-stop ecs-status rds-start rds-stop check-aws-env check-rds-env
+.PHONY: db-migrate-up db-migrate-down db-migrate-force db-migrate-ecs ecs-start ecs-stop ecs-status rds-start rds-stop check-aws-env check-rds-env lint lint-fix setup-hooks
+
+lint:
+	cd backend && golangci-lint run ./...
+
+lint-fix:
+	cd backend && golangci-lint run --fix ./...
+
+setup-hooks:
+	git config core.hooksPath githooks
 
 db-migrate-up:
 	docker compose -f compose.local.yaml --profile migration run --rm migration up

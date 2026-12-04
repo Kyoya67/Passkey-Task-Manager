@@ -31,8 +31,6 @@ func NewRepository(db transactionStarter, queries credentialQueries) *Repository
 	return &Repository{db: db, queries: queries}
 }
 
-// CreateAccount persists a user and a previously verified credential atomically.
-// The caller must verify the WebAuthn registration response before calling it.
 func (r *Repository) CreateAccount(ctx context.Context, userID [16]byte, credential webauthn.Credential) error {
 	databaseUserID := pgtype.UUID{Bytes: userID, Valid: true}
 	credentialData, err := json.Marshal(credential)
@@ -44,7 +42,7 @@ func (r *Repository) CreateAccount(ctx context.Context, userID [16]byte, credent
 	if err != nil {
 		return fmt.Errorf("begin account transaction: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	queries := sqlc.New(tx)
 	if _, err := queries.CreateUser(ctx, databaseUserID); err != nil {

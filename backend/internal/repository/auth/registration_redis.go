@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	service "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -18,21 +19,22 @@ type challengeRedis interface {
 	GetDel(context.Context, string) *redis.StringCmd
 }
 
-// ChallengeStore keeps ceremony state across backend restarts and tasks.
-type ChallengeStore struct{ client challengeRedis }
+type RegistrationChallengeStore struct{ client challengeRedis }
 
-func NewChallengeStore(client challengeRedis) *ChallengeStore {
-	return &ChallengeStore{client: client}
+func NewRegistrationChallengeStore(client challengeRedis) *RegistrationChallengeStore {
+	return &RegistrationChallengeStore{client: client}
 }
 
 func registrationKey(tokenHash [32]byte) string {
 	return registrationKeyPrefix + hex.EncodeToString(tokenHash[:])
 }
 
-func (s *ChallengeStore) Save(ctx context.Context, tokenHash [32]byte, registration Registration) error {
+func RegistrationKey(tokenHash [32]byte) string { return registrationKey(tokenHash) }
+
+func (s *RegistrationChallengeStore) Save(ctx context.Context, tokenHash [32]byte, registration service.Registration) error {
 	ttl := time.Until(registration.Session.Expires)
 	if ttl <= 0 {
-		return ErrInvalidRegistration
+		return service.ErrInvalidRegistration
 	}
 	data, err := json.Marshal(registration)
 	if err != nil {
@@ -48,17 +50,17 @@ func (s *ChallengeStore) Save(ctx context.Context, tokenHash [32]byte, registrat
 	return nil
 }
 
-func (s *ChallengeStore) Consume(ctx context.Context, tokenHash [32]byte) (Registration, error) {
+func (s *RegistrationChallengeStore) Consume(ctx context.Context, tokenHash [32]byte) (service.Registration, error) {
 	data, err := s.client.GetDel(ctx, registrationKey(tokenHash)).Bytes()
 	if errors.Is(err, redis.Nil) {
-		return Registration{}, ErrInvalidRegistration
+		return service.Registration{}, service.ErrInvalidRegistration
 	}
 	if err != nil {
-		return Registration{}, fmt.Errorf("consume registration: %w", err)
+		return service.Registration{}, fmt.Errorf("consume registration: %w", err)
 	}
-	var registration Registration
+	var registration service.Registration
 	if err := json.Unmarshal(data, &registration); err != nil {
-		return Registration{}, fmt.Errorf("decode registration: %w", err)
+		return service.Registration{}, fmt.Errorf("decode registration: %w", err)
 	}
 	return registration, nil
 }

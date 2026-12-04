@@ -68,7 +68,7 @@ func (f *fakeChallengeRedis) Del(_ context.Context, keys ...string) *redis.IntCm
 func TestLoginStores(t *testing.T) {
 	ctx := context.Background()
 	client := &fakeChallengeRedis{values: map[string]string{}, ttl: map[string]time.Duration{}}
-	login := NewLoginStore(client)
+	login := NewLoginChallengeStore(client)
 	hash := testTokenHash(t)
 	data := webauthn.SessionData{Challenge: "challenge", Expires: time.Now().Add(time.Minute)}
 	if err := login.Save(ctx, hash, data); err != nil {
@@ -147,7 +147,7 @@ func TestLoginStores(t *testing.T) {
 func TestLoginStoresIntegration(t *testing.T) {
 	client := testRedis(t)
 	ctx := context.Background()
-	loginStore := NewLoginStore(client)
+	loginStore := NewLoginChallengeStore(client)
 	hash := testTokenHash(t)
 	t.Cleanup(func() { _ = client.Del(ctx, loginKey(hash)).Err() })
 	challenge := webauthn.SessionData{Challenge: "login-challenge", Expires: time.Now().Add(time.Minute)}

@@ -11,7 +11,7 @@ import (
 func TestRequireTodoOrigin(t *testing.T) {
 	for _, tc := range []struct {
 		name, method, path, origin string
-		want                      int
+		want                       int
 	}{
 		{"allowed create", http.MethodPost, "/todos", "https://passkey-task-manager.kyo8.dev", 204},
 		{"allowed update", http.MethodPut, "/todos/1", "http://localhost:3000", 204},
@@ -28,7 +28,7 @@ func TestRequireTodoOrigin(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := echo.New()
-		e.Use(RequireTodoOrigin([]string{"https://passkey-task-manager.kyo8.dev", "http://localhost:3000"}))
+			e.Use(RequireTodoOrigin([]string{"https://passkey-task-manager.kyo8.dev", "http://localhost:3000"}))
 			e.Add(tc.method, tc.path, func(c echo.Context) error {
 				return c.NoContent(http.StatusNoContent)
 			})

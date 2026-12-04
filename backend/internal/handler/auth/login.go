@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -10,89 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/labstack/echo/v4"
 
 	"github.com/catechlounge/kyoya67-todo/backend/internal/openapi"
+	authRepository "github.com/catechlounge/kyoya67-todo/backend/internal/repository/auth"
+	authService "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
 )
-
-type RegistrationService interface {
-	BeginRegistration(context.Context) (string, *protocol.CredentialCreation, error)
-	FinishRegistration(context.Context, string, *protocol.ParsedCredentialCreationData) error
-}
-
-type Handler struct {
-	service      RegistrationService
-	loginService LoginServiceAPI
-	origin       string
-}
-
-func NewHandler(service RegistrationService, loginService LoginServiceAPI, origin string) *Handler {
-	return &Handler{service: service, loginService: loginService, origin: origin}
-}
-
-func (h *Handler) BeginRegistration(c echo.Context) error {
-	if h.service == nil {
-		return c.NoContent(http.StatusServiceUnavailable)
-	}
-	if err := h.checkOrigin(c); err != nil {
-		return err
-	}
-	c.Response().Header().Set("Cache-Control", "no-store")
-	token, options, err := h.service.BeginRegistration(c.Request().Context())
-	if err != nil {
-		return c.NoContent(http.StatusServiceUnavailable)
-	}
-	return c.JSON(http.StatusOK, openapi.RegistrationOptions{RegistrationId: token, Options: *options})
-}
-
-func (h *Handler) FinishRegistration(c echo.Context) error {
-	if h.service == nil {
-		return c.NoContent(http.StatusServiceUnavailable)
-	}
-	if err := h.checkOrigin(c); err != nil {
-		return err
-	}
-	mediaType, _, err := mime.ParseMediaType(c.Request().Header.Get(echo.HeaderContentType))
-	if err != nil || mediaType != echo.MIMEApplicationJSON {
-		return c.NoContent(http.StatusUnsupportedMediaType)
-	}
-	var request openapi.FinishRegistrationJSONRequestBody
-	decoder := json.NewDecoder(http.MaxBytesReader(c.Response(), c.Request().Body, 64<<10))
-	if err := decoder.Decode(&request); err != nil {
-		return c.NoContent(http.StatusBadRequest)
-	}
-	if err := decoder.Decode(new(any)); err != io.EOF {
-		return c.NoContent(http.StatusBadRequest)
-	}
-	if request.RegistrationId == "" {
-		return c.NoContent(http.StatusBadRequest)
-	}
-	parsed, err := request.Credential.Parse()
-	if err != nil {
-		return c.NoContent(http.StatusBadRequest)
-	}
-	if err := h.service.FinishRegistration(c.Request().Context(), request.RegistrationId, parsed); err != nil {
-		if errors.Is(err, ErrInvalidRegistration) {
-			return c.NoContent(http.StatusBadRequest)
-		}
-		return c.NoContent(http.StatusServiceUnavailable)
-	}
-	return c.NoContent(http.StatusNoContent)
-}
-
-func (h *Handler) checkOrigin(c echo.Context) error {
-	if h.origin == "" || c.Request().Header.Get(echo.HeaderOrigin) != h.origin {
-		return echo.NewHTTPError(http.StatusForbidden)
-	}
-	return nil
-}
-
-type LoginServiceAPI interface {
-	BeginLogin(context.Context) (string, *protocol.CredentialAssertion, error)
-	FinishLogin(context.Context, string, *protocol.ParsedCredentialAssertionData) (string, error)
-	Logout(context.Context, string) error
-}
 
 func (h *Handler) BeginLogin(c echo.Context) error {
 	if err := h.checkOrigin(c); err != nil {
@@ -124,7 +46,7 @@ func (h *Handler) FinishLogin(c echo.Context) error {
 		return c.NoContent(http.StatusUnsupportedMediaType)
 	}
 	var request openapi.FinishLoginJSONRequestBody
-	decoder := json.NewDecoder(http.MaxBytesReader(c.Response(), c.Request().Body, 64<<10))
+	decoder := json.NewDecoder(c.Request().Body)
 	if err := decoder.Decode(&request); err != nil {
 		c.Logger().Error("auth login finish rejected: stage=json_decode")
 		return c.NoContent(http.StatusBadRequest)
@@ -143,8 +65,8 @@ func (h *Handler) FinishLogin(c echo.Context) error {
 		return c.NoContent(http.StatusBadRequest)
 	}
 	token, err := h.loginService.FinishLogin(c.Request().Context(), request.LoginId, parsed)
-	if errors.Is(err, ErrInvalidLogin) {
-		c.Logger().Errorf("auth login finish rejected: stage=verification reason=%s", loginReason(err))
+	if errors.Is(err, authService.ErrInvalidLogin) {
+		c.Logger().Errorf("auth login finish rejected: stage=verification reason=%s", authService.LoginReason(err))
 		return c.NoContent(http.StatusBadRequest)
 	}
 	if err != nil {
@@ -153,7 +75,7 @@ func (h *Handler) FinishLogin(c echo.Context) error {
 	}
 	http.SetCookie(c.Response(), &http.Cookie{
 		Name: "todo_session", Value: token, Path: "/",
-		MaxAge: int(sessionLifetime.Seconds()), HttpOnly: true,
+		MaxAge: int(authRepository.SessionLifetime.Seconds()), HttpOnly: true,
 		Secure: strings.HasPrefix(h.origin, "https://"), SameSite: http.SameSiteStrictMode,
 	})
 	c.Response().Header().Set("Cache-Control", "no-store")
@@ -168,7 +90,7 @@ func (h *Handler) Logout(c echo.Context) error {
 		return c.NoContent(http.StatusServiceUnavailable)
 	}
 	if cookie, err := c.Cookie("todo_session"); err == nil {
-		if err := h.loginService.Logout(c.Request().Context(), cookie.Value); err != nil && !errors.Is(err, ErrSessionNotFound) {
+		if err := h.loginService.Logout(c.Request().Context(), cookie.Value); err != nil && !errors.Is(err, authRepository.ErrSessionNotFound) {
 			c.Logger().Error("auth logout failed: stage=session_store")
 			return c.NoContent(http.StatusServiceUnavailable)
 		}

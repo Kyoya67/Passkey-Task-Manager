@@ -13,9 +13,7 @@ try {
   theme =
     window.localStorage?.getItem('todo-theme') ||
     (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-} catch {
-  /* Storage may be disabled. */
-}
+} catch {}
 const setTheme = (nextTheme) => {
   theme = nextTheme;
   document.documentElement.dataset.theme = theme;
@@ -27,9 +25,7 @@ const setTheme = (nextTheme) => {
   }
   try {
     window.localStorage?.setItem('todo-theme', theme);
-  } catch {
-    /* Storage may be disabled. */
-  }
+  } catch {}
 };
 setTheme(theme);
 for (const toggle of themeToggles) {
@@ -74,7 +70,6 @@ const showTodoApp = () => {
   todoApp.hidden = false;
   if (authDialog.open) authDialog.close();
 };
-// A session is required; Escape must not reveal the TODO controls.
 authDialog.addEventListener('cancel', (event) => event.preventDefault());
 const fromBase64URL = (value) => {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
@@ -107,10 +102,6 @@ const login = async (afterRegistration = false) => {
       publicKey: {
         ...publicKey,
         challenge: fromBase64URL(publicKey.challenge),
-        allowCredentials: publicKey.allowCredentials?.map((item) => ({
-          ...item,
-          id: fromBase64URL(item.id),
-        })),
       },
     });
     if (!credential) throw new Error('パスキーを取得できませんでした');
@@ -126,9 +117,7 @@ const login = async (afterRegistration = false) => {
             clientDataJSON: toBase64URL(credential.response.clientDataJSON),
             authenticatorData: toBase64URL(credential.response.authenticatorData),
             signature: toBase64URL(credential.response.signature),
-            userHandle: credential.response.userHandle
-              ? toBase64URL(credential.response.userHandle)
-              : '',
+            userHandle: credential.response.userHandle,
           },
           clientExtensionResults: credential.getClientExtensionResults(),
           authenticatorAttachment: credential.authenticatorAttachment ?? undefined,
@@ -159,13 +148,16 @@ passkeyButton.addEventListener('click', async () => {
   showAuthStatus('登録を開始しています…');
   let registered = false;
   try {
+    // registrationIdはRedisのキー
     const { registrationId, options } = await request('/auth/registration/begin', {
       method: 'POST',
     });
+    // publicKeyは公開鍵そのものではなく、パスキーを作るための登録条件・指示書
     const publicKey = options.publicKey;
     const credential = await navigator.credentials.create({
       publicKey: {
         ...publicKey,
+        // challengeとuser.idとexcludeCredentialsのidはブラウザAPIで使えるArrayBufferに変換する必要がある
         challenge: fromBase64URL(publicKey.challenge),
         user: { ...publicKey.user, id: fromBase64URL(publicKey.user.id) },
         excludeCredentials: publicKey.excludeCredentials?.map((item) => ({
@@ -185,6 +177,7 @@ passkeyButton.addEventListener('click', async () => {
           type: credential.type,
           response: {
             clientDataJSON: toBase64URL(credential.response.clientDataJSON),
+            // navigator.credentials.create()へ渡してる登録オプションにattestationを指定してないためfmtはnoneとなる
             attestationObject: toBase64URL(credential.response.attestationObject),
             transports: credential.response.getTransports?.(),
           },
@@ -290,7 +283,6 @@ const renderBoard = (todos) => {
       </section>`;
     })
     .join('');
-  // Treat API-provided titles as text, never as HTML markup.
   for (const card of list.querySelectorAll('.todo')) {
     const title = card.querySelector('.todo-title');
     const todo = currentTodos.get(card.dataset.id);
@@ -318,11 +310,10 @@ const clearDrag = () => {
     });
 };
 
-// Animate neighbouring cards when the dragged card changes its place in the DOM.
 const reorderDuringDrag = (card, target, after) => {
   const parent = target?.parentElement;
   if (!card || !parent || card === target || !parent.insertBefore) return;
-  if (card.parentElement !== parent) return; // Cross-group moves are persisted on drop.
+  if (card.parentElement !== parent) return;
   if (after ? target.nextElementSibling === card : card.nextElementSibling === target) return;
   const before = new Map(
     [...parent.querySelectorAll('.todo')].map((element) => [

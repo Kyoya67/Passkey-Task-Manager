@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -23,7 +24,7 @@ func testRedis(t *testing.T) *redis.Client {
 	}
 	client := redis.NewClient(&redis.Options{Addr: address})
 	if err := client.Ping(context.Background()).Err(); err != nil {
-		client.Close()
+		_ = client.Close()
 		t.Fatalf("ping Redis: %v", err)
 	}
 	t.Cleanup(func() { _ = client.Close() })
@@ -42,9 +43,9 @@ func testTokenHash(t *testing.T) [32]byte {
 func TestChallengeStoreIntegration(t *testing.T) {
 	ctx := context.Background()
 	client := testRedis(t)
-	store := NewChallengeStore(client)
+	store := NewRegistrationChallengeStore(client)
 	id := newTestUUID(t)
-	registration := Registration{UserID: id.Bytes, Session: webauthn.SessionData{UserID: id.Bytes[:], Challenge: "challenge", Expires: time.Now().Add(time.Minute)}}
+	registration := Registration{Session: webauthn.SessionData{UserID: id.Bytes[:], Challenge: "challenge", Expires: time.Now().Add(time.Minute)}}
 	hash := testTokenHash(t)
 	t.Cleanup(func() { _ = client.Del(ctx, registrationKey(hash)).Err() })
 	if err := store.Save(ctx, hash, registration); err != nil {
@@ -57,7 +58,7 @@ func TestChallengeStoreIntegration(t *testing.T) {
 		t.Fatalf("unexpected TTL: %s", ttl)
 	}
 	loaded, err := store.Consume(ctx, hash)
-	if err != nil || loaded.UserID != registration.UserID || loaded.Session.Challenge != registration.Session.Challenge || !loaded.Session.Expires.Equal(registration.Session.Expires) {
+	if err != nil || !bytes.Equal(loaded.Session.UserID, registration.Session.UserID) || loaded.Session.Challenge != registration.Session.Challenge || !loaded.Session.Expires.Equal(registration.Session.Expires) {
 		t.Fatalf("roundtrip failed: %+v, %v", loaded, err)
 	}
 	if _, err := store.Consume(ctx, hash); !errors.Is(err, ErrInvalidRegistration) {
@@ -105,7 +106,7 @@ func TestChallengeStoreIntegration(t *testing.T) {
 	}
 	closed := redis.NewClient(&redis.Options{Addr: client.Options().Addr})
 	_ = closed.Close()
-	closedStore := NewChallengeStore(closed)
+	closedStore := NewRegistrationChallengeStore(closed)
 	if err := closedStore.Save(ctx, hash, registration); err == nil {
 		t.Fatal("expected storage error")
 	}

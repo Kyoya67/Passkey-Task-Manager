@@ -85,6 +85,12 @@ jobs:
         working-directory: backend
         run: go vet ./...
 
+      - name: Lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.15.0
+          working-directory: backend
+
       - name: Validate SQL and generated code
         working-directory: backend
         run: |
