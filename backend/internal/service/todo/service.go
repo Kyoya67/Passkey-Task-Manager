@@ -11,12 +11,11 @@ import (
 )
 
 var (
-	ErrInvalidTitle         = errors.New("title must not be empty")
-	ErrInvalidStatus        = errors.New("invalid todo status")
-	ErrInvalidPriorityLevel = errors.New("invalid todo priority level")
-	ErrInvalidPage          = errors.New("invalid pagination")
-	ErrInvalidPosition      = errors.New("invalid todo position")
-	ErrNotFound             = errors.New("todo not found")
+	ErrInvalidTitle    = errors.New("title must not be empty")
+	ErrInvalidStatus   = errors.New("invalid todo status")
+	ErrInvalidPage     = errors.New("invalid pagination")
+	ErrInvalidPosition = errors.New("invalid todo position")
+	ErrNotFound        = errors.New("todo not found")
 )
 
 const (
@@ -25,15 +24,12 @@ const (
 	StatusNotStarted       = "not_started"
 	StatusInProgress       = "in_progress"
 	StatusCompleted        = "completed"
-	PriorityHigh           = "high"
-	PriorityMedium         = "medium"
-	PriorityLow            = "low"
 )
 
 type Repository interface {
-	Create(context.Context, [16]byte, string, string, string) (sqlc.Todo, error)
+	Create(context.Context, [16]byte, string, string) (sqlc.Todo, error)
 	List(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
-	Update(context.Context, [16]byte, int64, string, string, string) (sqlc.Todo, error)
+	Update(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
 	Delete(context.Context, [16]byte, int64) error
 	Move(context.Context, [16]byte, int64, *int64) error
 }
@@ -58,19 +54,7 @@ func normalizeStatus(status string) (string, error) {
 	}
 }
 
-func normalizePriorityLevel(level string) (string, error) {
-	if level == "" {
-		return PriorityMedium, nil
-	}
-	switch level {
-	case PriorityHigh, PriorityMedium, PriorityLow:
-		return level, nil
-	default:
-		return "", ErrInvalidPriorityLevel
-	}
-}
-
-func (s *Service) Create(ctx context.Context, userID [16]byte, title, status, level string) (sqlc.Todo, error) {
+func (s *Service) Create(ctx context.Context, userID [16]byte, title, status string) (sqlc.Todo, error) {
 	if strings.TrimSpace(title) == "" {
 		return sqlc.Todo{}, ErrInvalidTitle
 	}
@@ -78,11 +62,7 @@ func (s *Service) Create(ctx context.Context, userID [16]byte, title, status, le
 	if err != nil {
 		return sqlc.Todo{}, err
 	}
-	level, err = normalizePriorityLevel(level)
-	if err != nil {
-		return sqlc.Todo{}, err
-	}
-	return s.repository.Create(ctx, userID, title, status, level)
+	return s.repository.Create(ctx, userID, title, status)
 }
 
 func (s *Service) List(ctx context.Context, userID [16]byte, title string, limit, offset int32) ([]sqlc.Todo, error) {
@@ -96,7 +76,7 @@ func (s *Service) List(ctx context.Context, userID [16]byte, title string, limit
 	return s.repository.List(ctx, userID, title, limit, offset)
 }
 
-func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, title, status, level string) (sqlc.Todo, error) {
+func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, title, status string) (sqlc.Todo, error) {
 	if strings.TrimSpace(title) == "" {
 		return sqlc.Todo{}, ErrInvalidTitle
 	}
@@ -105,12 +85,7 @@ func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, title, 
 			return sqlc.Todo{}, err
 		}
 	}
-	if level != "" {
-		if _, err := normalizePriorityLevel(level); err != nil {
-			return sqlc.Todo{}, err
-		}
-	}
-	todo, err := s.repository.Update(ctx, userID, id, title, status, level)
+	todo, err := s.repository.Update(ctx, userID, id, title, status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sqlc.Todo{}, ErrNotFound
 	}

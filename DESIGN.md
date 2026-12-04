@@ -170,8 +170,7 @@ erDiagram
         UUID user_id FK "NOT NULL"
         TEXT title
         TEXT status
-        TEXT priority_level "高・中・小"
-        BIGINT priority "状態・優先度グループ内の表示順"
+        BIGINT position "状態ごとの表示順"
         TIMESTAMPTZ created_at
         TIMESTAMPTZ updated_at
     }
@@ -185,7 +184,9 @@ erDiagram
     }
 `````
 
-`users`はユーザーのIDと作成日時を管理する。`passkey_credentials`はユーザーに紐づくパスキーの公開鍵など、検証に必要な認証情報を保存する。`todos`は所有者ID、タイトル、状態、優先度（高・中・小）、状態・優先度グループ内の順位、作成・更新日時を保存し、ユーザーごとに参照する。
+`users`はユーザーのIDと作成日時を管理する。`passkey_credentials`はユーザーに紐づくパスキーの公開鍵など、検証に必要な認証情報を保存する。`todos`は所有者ID、タイトル、状態、同じ状態のタスク内の表示順、作成・更新日時を保存し、ユーザーごとに参照する。
+
+タスクの優先度は利用されていなかったため削除し、`position`を未着手・進行中・完了それぞれの列内での並べ替えに使う。マイグレーションでは、未着手・進行中は従来の優先度グループ順とグループ内順位、完了は従来の更新日時順を、状態ごとの連続した`position`へ変換する。ロールバック時は列と順位を復元するが、以前の優先度区分は復元できず、`medium`として扱われる。
 
 ### 4.2 パスキー認証
 

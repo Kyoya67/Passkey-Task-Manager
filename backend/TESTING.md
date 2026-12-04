@@ -114,7 +114,7 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 | router.go | Register | 100.0% |
 | **パッケージ合計** | | **100.0%** |
 
-## internal/todo
+## internal/handler/todo
 
 `handler_test.go`では、Fake Serviceを差し替え、認証済みユーザーIDの引き渡しと未認証リクエストの401、HTTPリクエストのバインド、レスポンスJSON、ステータスコード、サービスエラーのHTTP変換、タスクのレスポンス変換をテストしている。503では操作名だけをログに残し、タイトルやDBエラー本文を漏らさないことも確認する。
 
@@ -129,56 +129,64 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 |  | MoveTodo | 84.6% |
 |  | DeleteTodo | 100.0% |
 |  | toTodo | 100.0% |
-|  | requestPriorityLevel | 100.0% |
 |  | requestStatus | 100.0% |
-`service_test.go`では、Fake Repositoryを差し替え、認証済みユーザーIDの引き渡し、タイトルの入力検証、ページネーションのデフォルト値・上限値・不正値、Repositoryエラーの伝播、`pgx.ErrNoRows`から`ErrNotFound`への変換をテストしている。
+
+## internal/service/todo
+
+`service_test.go`では、Fake Repositoryを差し替え、認証済みユーザーIDの引き渡し、タイトルと状態の入力検証、ページネーションのデフォルト値・上限値・不正値、Repositoryエラーの伝播、`pgx.ErrNoRows`から`ErrNotFound`への変換をテストしている。
 
 | ファイル | 関数 | カバレッジ |
 |---|---|---:|
 | service.go | NewService | 100.0% |
 |  | normalizeStatus | 100.0% |
-|  | normalizePriorityLevel | 80.0% |
 |  | Create | 100.0% |
 |  | List | 100.0% |
 |  | Update | 100.0% |
 |  | Delete | 75.0% |
 |  | Move | 83.3% |
-`repository_test.go`では、sqlcのクエリメソッドを持つFakeを差し替え、Create、List、Update、Deleteへ渡す所有者IDを含む引数、戻り値の受け渡し、Repositoryでのエラー伝播をテストしている。`repository_integration_test.go`では、実DBでの所有者別一覧、他ユーザーによる更新・削除の拒否、`user_id`を指定しないINSERTの拒否などを検証する。以下は実DBを使った統合テスト込みの計測値。
+
+## internal/repository/todo
+
+`repository_test.go`では、sqlcのクエリメソッドを持つFakeを差し替え、Create、List、Update、Deleteへ渡す所有者IDを含む引数、戻り値の受け渡し、Repositoryでのエラー伝播をテストしている。`repository_integration_test.go`では、実DBでの所有者別一覧、同じ状態内でのpositionによる並べ替え、完了タスクの並べ替え、異なる状態・所有者のタスクを基準にした並べ替えの拒否、他ユーザーによる更新・削除の拒否、`user_id`を指定しないINSERTの拒否などを検証する。以下は実DBを使った統合テスト込みの計測値。
 
 | ファイル | 関数 | カバレッジ |
 |---|---|---:|
 | repository.go | NewRepository | 100.0% |
-|  | Move | 81.2% |
+|  | Move | 0.0% |
 |  | Create | 100.0% |
 |  | List | 100.0% |
 |  | Update | 100.0% |
 |  | Delete | 100.0% |
-| **パッケージ合計（統合テスト込み）** |  | **90.7%** |
+| **パッケージ合計（統合テストなし）** |  | **11.3%** |
 
-## internal/todo（統合テスト）
+## internal/repository/todo（統合テスト）
 
-`repository_integration_test.go`では、`INTEGRATION_DATABASE_URL`で指定したPostgreSQLへ接続し、Fakeを使わずにCreate、List、Update、Move、Deleteを実行している。所有者ごとの分離、`user_id`なしのINSERT拒否、作成したタスクの保存、一覧取得、ステータスの保存・更新・省略時の維持、不正なステータスのDB制約、優先順位の初期値・同じ状態と優先度のグループ内移動・異なる優先度、所有者、ステータスへの移動拒否、優先度変更後の順位、完了タスクの更新日時順と並べ替え拒否、更新後のタイトルと`updated_at`、削除後の更新失敗を検証する。
+`repository_integration_test.go`では、`INTEGRATION_DATABASE_URL`で指定したPostgreSQLへ接続し、Fakeを使わずにCreate、List、Update、Move、Deleteを実行している。所有者ごとの分離、`user_id`なしのINSERT拒否、作成したタスクの保存、一覧取得、ステータスの保存・更新・省略時の維持、不正なステータスのDB制約、各状態内のposition並べ替え、他状態・他所有者を基準にした並べ替え拒否、更新後のタイトルと`updated_at`、削除後の更新失敗を検証する。
 
-今回、ローカルPostgreSQLを使う`TestRepositoryIntegration`が成功した。統合テスト単独での`repository.go`のカバレッジは、`Move`が81.2%、`Create`・`List`・`Update`・`Delete`がそれぞれ100.0%。タスクパッケージ全体では24.6%。
+今回の実行環境では`INTEGRATION_DATABASE_URL`が未設定のため、`TestRepositoryIntegration`はスキップされた。統合テスト単独のカバレッジは未計測。
 
 ## カバレッジ計測結果
 
-ローカルPostgreSQLとRedisの接続先を指定して`go test ./... -coverprofile=coverage.out -count=1`を実行し、`go tool cover -func=coverage.out`で確認した結果。DB・Redis統合テストも実行済み。全パッケージの数値には、直接テストしていない起動処理と生成コードも含む。
+`GOCACHE=/tmp/passkey-todo-go-cache go test ./... -coverprofile=/tmp/passkey-todo-coverage.out`を実行し、`go tool cover -func=/tmp/passkey-todo-coverage.out`で確認した結果。PostgreSQL統合テストは接続URL未設定でスキップされた。全パッケージの数値には、直接テストしていない起動処理と生成コードも含む。
 
 | 対象パッケージ | カバレッジ |
 |---|---:|
 | cmd/api | 0.0% |
-| internal/auth | 90.1% |
+| internal/handler/auth | 91.2% |
 | internal/config | 100.0% |
 | internal/database | 22.2% |
 | internal/database/sqlc | 0.0% |
-| internal/middleware | 93.8% |
+| internal/handler/todo | 93.7% |
+| internal/middleware | 92.3% |
 | internal/openapi | 0.0% |
+| internal/repository/auth | 61.4% |
+| internal/repository/todo | 11.3% |
 | internal/router | 100.0% |
-| internal/todo | 90.7% |
-| **全パッケージ合計** | **65.9%** |
+| internal/service/auth | 89.2% |
+| internal/service/todo | 94.4% |
+| **全パッケージ合計** | **56.8%** |
 
-統合テストだけを`go test ./internal/auth ./internal/middleware ./internal/todo -run Integration -coverprofile=integration-only-coverage.out -count=1 -v`で再実行し、authの4件、middlewareの1件、タスクの1件がすべて成功した。統合テスト単独のパッケージカバレッジはauth 45.4%、middleware 35.4%、タスク 24.6%。これは統合テストだけの値であり、上表の全テスト込みの値とは異なる。
+PostgreSQL・Redis統合テストをこの変更では実行していないため、統合テスト単独のカバレッジは未計測。
 
 全パッケージの値には、手動起動をエントリーポイントとする`cmd/api`、DB接続、sqlc・oapi-codegenの生成コード、Router、CORSミドルウェアが含まれる。生成コードは直接編集していない。Goのパッケージ単位の計測では、テスト対象パッケージ外にある生成sqlcコードは0.0%と表示されるため、Repository統合テストの実行有無とは区別する。
 

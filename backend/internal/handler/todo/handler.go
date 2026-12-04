@@ -14,9 +14,9 @@ import (
 )
 
 type todoService interface {
-	Create(context.Context, [16]byte, string, string, string) (sqlc.Todo, error)
+	Create(context.Context, [16]byte, string, string) (sqlc.Todo, error)
 	List(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
-	Update(context.Context, [16]byte, int64, string, string, string) (sqlc.Todo, error)
+	Update(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
 	Delete(context.Context, [16]byte, int64) error
 	Move(context.Context, [16]byte, int64, *int64) error
 }
@@ -48,9 +48,9 @@ func (h *Handler) CreateTodo(c echo.Context) error {
 	if request.Status != nil && *request.Status == "" {
 		return c.NoContent(http.StatusBadRequest)
 	}
-	_, err := h.service.Create(c.Request().Context(), userID, request.Title, requestStatus(request.Status), requestPriorityLevel(request.PriorityLevel))
+	_, err := h.service.Create(c.Request().Context(), userID, request.Title, requestStatus(request.Status))
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) || errors.Is(err, service.ErrInvalidPriorityLevel) {
+		if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) {
 			return c.NoContent(http.StatusBadRequest)
 		}
 		return serviceUnavailable(c, "create")
@@ -100,8 +100,8 @@ func (h *Handler) UpdateTodo(c echo.Context, id openapi.TodoID) error {
 	if request.Status != nil && *request.Status == "" {
 		return c.NoContent(http.StatusBadRequest)
 	}
-	_, err := h.service.Update(c.Request().Context(), userID, id, request.Title, requestStatus(request.Status), requestPriorityLevel(request.PriorityLevel))
-	if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) || errors.Is(err, service.ErrInvalidPriorityLevel) {
+	_, err := h.service.Update(c.Request().Context(), userID, id, request.Title, requestStatus(request.Status))
+	if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) {
 		return c.NoContent(http.StatusBadRequest)
 	}
 	if errors.Is(err, service.ErrNotFound) {
@@ -149,14 +149,7 @@ func (h *Handler) DeleteTodo(c echo.Context, id openapi.TodoID) error {
 }
 
 func toTodo(todo sqlc.Todo) openapi.Todo {
-	return openapi.Todo{Id: todo.ID, Title: todo.Title, Status: openapi.TodoStatus(todo.Status), Priority: todo.Priority, PriorityLevel: openapi.TodoPriorityLevel(todo.PriorityLevel), CreatedAt: todo.CreatedAt.Time, UpdatedAt: todo.UpdatedAt.Time}
-}
-
-func requestPriorityLevel(level *openapi.TodoPriorityLevel) string {
-	if level == nil {
-		return ""
-	}
-	return string(*level)
+	return openapi.Todo{Id: todo.ID, Title: todo.Title, Status: openapi.TodoStatus(todo.Status), Position: todo.Position, CreatedAt: todo.CreatedAt.Time, UpdatedAt: todo.UpdatedAt.Time}
 }
 
 func requestStatus(status *openapi.TodoStatus) string {

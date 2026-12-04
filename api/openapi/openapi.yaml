@@ -261,8 +261,8 @@ paths:
         - todos
       security:
         - todoSession: []
-      summary: タスクを同じ状態・優先度のグループ内で並べ替える
-      description: 未着手・進行中のタスクのみ並べ替えられる。beforeIdを指定するとそのタスクの直前へ、省略またはnullの場合はグループ末尾へ移動する。完了したタスクや別の状態・優先度のタスクは指定できない
+      summary: 同じ状態のタスクを並べ替える
+      description: 未着手・進行中・完了の各状態内で並べ替えられる。beforeIdを指定するとそのタスクの直前へ、省略またはnullの場合は状態内の末尾へ移動する。別の状態のタスクは指定できない
       operationId: moveTodo
       parameters:
         - $ref: '#/components/parameters/TodoID'
@@ -487,8 +487,6 @@ components:
           example: 買い物をする
         status:
           $ref: '#/components/schemas/TodoStatus'
-        priorityLevel:
-          $ref: '#/components/schemas/TodoPriorityLevel'
 
     MoveTodoRequest:
       type: object
@@ -498,17 +496,12 @@ components:
           format: int64
           nullable: true
           minimum: 1
-          description: 移動先の直後にある同じ状態・優先度グループのタスクのID。省略時はグループ末尾へ移動する
+          description: 移動先の直後にある同じ状態のタスクのID。省略時は状態内の末尾へ移動する
 
     TodoStatus:
       type: string
       description: 未着手・進行中・完了。省略時は未着手
       enum: [not_started, in_progress, completed]
-
-    TodoPriorityLevel:
-      type: string
-      description: 未着手・進行中で使用する優先度（high=高、medium=中、low=小）。省略時は中。完了列では順位付けに使用しない
-      enum: [high, medium, low]
 
     Todo:
       type: object
@@ -516,8 +509,7 @@ components:
         - id
         - title
         - status
-        - priority
-        - priorityLevel
+        - position
         - createdAt
         - updatedAt
       properties:
@@ -530,12 +522,10 @@ components:
           example: 買い物をする
         status:
           $ref: '#/components/schemas/TodoStatus'
-        priority:
+        position:
           type: integer
           format: int64
-          description: 同じ状態・優先度グループ内の順位。小さいほど上。完了では使用しない
-        priorityLevel:
-          $ref: '#/components/schemas/TodoPriorityLevel'
+          description: 同じ状態の中での表示順。小さいほど上
         createdAt:
           type: string
           format: date-time
