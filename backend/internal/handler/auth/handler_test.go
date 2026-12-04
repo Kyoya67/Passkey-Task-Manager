@@ -15,6 +15,7 @@ import (
 
 	sqlc "github.com/catechlounge/kyoya67-todo/backend/internal/database/sqlc"
 	"github.com/catechlounge/kyoya67-todo/backend/internal/openapi"
+	authService "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/labstack/echo/v4"
@@ -120,11 +121,11 @@ func TestRegistrationHTTPIntegration(t *testing.T) {
 	}
 	redisClient := redis.NewClient(&redis.Options{Addr: os.Getenv("REDIS_TEST_ADDR")})
 	defer func() { _ = redisClient.Close() }()
-	h := NewHandler(NewService(RegistrationDependencies{
+	h := NewHandler(authService.NewService(authService.RegistrationDependencies{
 		Verifier:   w,
 		Accounts:   NewRepository(pool, sqlc.New(pool)),
 		Challenges: NewRegistrationChallengeStore(redisClient),
-	}, LoginDependencies{}), nil, "http://localhost:3000")
+	}, authService.LoginDependencies{}), nil, "http://localhost:3000")
 	e := echo.New()
 	e.POST("/begin", h.BeginRegistration)
 	e.POST("/finish", h.FinishRegistration)
@@ -190,6 +191,10 @@ type fakeLoginServiceAPI struct {
 	logoutErr   error
 }
 
+func newLoginHandler(service LoginService, origin string) *Handler {
+	return NewHandler(nil, service, origin)
+}
+
 func (f *fakeLoginServiceAPI) BeginLogin(context.Context) (string, *protocol.CredentialAssertion, error) {
 	return "login-token", &protocol.CredentialAssertion{}, f.err
 }
@@ -205,7 +210,7 @@ func (f *fakeLoginServiceAPI) Logout(_ context.Context, token string) error {
 
 func TestLoginHandlerBegin(t *testing.T) {
 	service := &fakeLoginServiceAPI{}
-	h := NewHandler(nil, service, "http://localhost:3000")
+	h := newLoginHandler(service, "http://localhost:3000")
 	e := echo.New()
 	e.POST("/begin", h.BeginLogin)
 	for _, tc := range []struct {
@@ -248,7 +253,7 @@ func TestLoginHandlerFinish(t *testing.T) {
 		t.Fatal(err)
 	}
 	service := &fakeLoginServiceAPI{token: "session-token"}
-	h := NewHandler(nil, service, "http://localhost:3000")
+	h := newLoginHandler(service, "http://localhost:3000")
 	e := echo.New()
 	var logs bytes.Buffer
 	e.Logger.SetOutput(&logs)
@@ -303,7 +308,7 @@ func TestLoginHandlerFinish(t *testing.T) {
 		})
 	}
 	service.err = nil
-	secureHandler := NewHandler(nil, service, "https://passkey-task-manager.kyo8.dev")
+	secureHandler := newLoginHandler(service, "https://passkey-task-manager.kyo8.dev")
 	secureEcho := echo.New()
 	secureEcho.POST("/finish", secureHandler.FinishLogin)
 	secureReq := httptest.NewRequest(http.MethodPost, "/finish", strings.NewReader(string(body)))
@@ -320,7 +325,7 @@ func TestLoginHandlerFinish(t *testing.T) {
 }
 
 func TestLogoutHandler(t *testing.T) {
-	withoutService := NewHandler(nil, nil, "http://localhost:3000")
+	withoutService := newLoginHandler(nil, "http://localhost:3000")
 	missingServiceContext := echo.New().NewContext(httptest.NewRequest(http.MethodPost, "/auth/logout", nil), httptest.NewRecorder())
 	missingServiceContext.Request().Header.Set(echo.HeaderOrigin, "http://localhost:3000")
 	if err := withoutService.Logout(missingServiceContext); err != nil || missingServiceContext.Response().Status != http.StatusServiceUnavailable {
@@ -340,7 +345,7 @@ func TestLogoutHandler(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			service := &fakeLoginServiceAPI{logoutErr: tc.serviceErr}
-			handler := NewHandler(nil, service, "http://localhost:3000")
+			handler := newLoginHandler(service, "http://localhost:3000")
 			e := echo.New()
 			e.POST("/auth/logout", handler.Logout)
 			request := httptest.NewRequest(http.MethodPost, "/auth/logout", nil)
@@ -368,7 +373,7 @@ func TestLogoutHandler(t *testing.T) {
 			}
 		})
 	}
-	secureHandler := NewHandler(nil, &fakeLoginServiceAPI{}, "https://passkey-task-manager.kyo8.dev")
+	secureHandler := newLoginHandler(&fakeLoginServiceAPI{}, "https://passkey-task-manager.kyo8.dev")
 	e := echo.New()
 	e.POST("/auth/logout", secureHandler.Logout)
 	request := httptest.NewRequest(http.MethodPost, "/auth/logout", nil)
