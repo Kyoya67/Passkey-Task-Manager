@@ -67,43 +67,17 @@ textarea,
 }
 .auth-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid #c9cfcc;
-  border-bottom: 1px solid #c9cfcc;
+  grid-template-columns: 1fr;
 }
 .auth-option {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   min-width: 0;
-  min-height: 0;
-  padding: 20px 24px 24px;
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  background: rgba(255, 255, 255, 0.35);
-  box-shadow:
-    0 8px 32px rgba(35, 78, 59, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(16px) saturate(1.3);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
-  transition:
-    background-color 200ms ease,
-    border-color 200ms ease,
-    box-shadow 200ms ease;
-}
-:root:not([data-theme='dark']) .auth-option:hover {
-  background: rgba(255, 255, 255, 0.5);
-  border-color: rgba(255, 255, 255, 0.95);
-  box-shadow:
-    0 12px 36px rgba(35, 78, 59, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+  padding: 24px 0;
 }
 .auth-option + .auth-option {
-  border-left: 1px solid #c9cfcc;
-}
-.auth-option h2 {
-  margin: 0 0 18px;
-  font-size: 17px;
-  font-weight: 600;
+  border-top: 1px solid #c9cfcc;
 }
 .passkey-name-label {
   margin: 0 0 6px;
@@ -176,7 +150,7 @@ textarea,
   height: 44px;
   padding: 0;
   border: 1px solid #ffffffdb;
-  border-radius: 14px;
+  border-radius: 6px;
   background: #ffffffa8;
   color: #245548;
   box-shadow:
@@ -266,7 +240,7 @@ label {
 input {
   min-width: 0;
   border: 1px solid #dbe5de;
-  border-radius: 11px;
+  border-radius: 4px;
   padding: 12px 14px;
   background: #ffffffb8;
   color: inherit;
@@ -279,7 +253,7 @@ input:focus {
 }
 .button {
   border: 0;
-  border-radius: 11px;
+  border-radius: 4px;
   padding: 12px 16px;
   cursor: pointer;
   font: inherit;
@@ -313,7 +287,7 @@ input:focus {
 }
 .panel {
   border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: 24px;
+  border-radius: 8px;
   padding: 28px;
   background: rgba(255, 255, 255, 0.25);
   box-shadow:
@@ -367,9 +341,9 @@ form input {
   min-height: 240px;
   padding: 16px;
   border: 1px solid #ffffffb3;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.5);
-  box-shadow: inset 0 1px #ffffff9c;
+  border-radius: 6px;
+  background: rgba(226, 237, 230, 0.62);
+  box-shadow: inset 0 1px #ffffff8c;
   transition:
     background-color 150ms,
     border-color 150ms;
@@ -409,9 +383,9 @@ form input {
   flex-direction: column;
   gap: 14px;
   padding: 16px;
-  border: 1px solid #ffffffd4;
-  border-radius: 15px;
-  background: #ffffffe0;
+  border: 1px solid rgba(96, 119, 104, 0.24);
+  border-radius: 4px;
+  background: rgba(236, 242, 237, 0.88);
   cursor: grab;
   touch-action: pan-y;
   margin-block: 0;
@@ -419,8 +393,8 @@ form input {
     margin-block-start 220ms cubic-bezier(0.2, 0.75, 0.25, 1),
     margin-block-end 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
   box-shadow:
-    0 6px 20px #29564014,
-    inset 0 1px #ffffffd9;
+    0 6px 20px #29564010,
+    inset 0 1px #ffffffa6;
 }
 .todo:active {
   cursor: grabbing;
@@ -521,12 +495,14 @@ form input {
 :root[data-theme='dark'] .auth-options {
   border-color: #344840;
 }
-:root[data-theme='dark'] .auth-option {
-  border-color: #344840;
+:root[data-theme='dark'] .kanban-column {
   background: #17221ed9;
   box-shadow: inset 0 1px #ffffff0d;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+}
+:root[data-theme='dark'] .auth-option {
+  border-color: #344840;
+  background: transparent;
+  box-shadow: none;
 }
 :root[data-theme='dark'] .auth-option + .auth-option {
   border-color: #344840;

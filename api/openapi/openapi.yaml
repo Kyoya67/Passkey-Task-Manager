@@ -53,7 +53,7 @@ paths:
     post:
       tags: [auth]
       summary: パスキー登録を完了
-      description: 登録IDは検証時に一度だけ消費する。失敗した場合は登録開始からやり直す。成功時にユーザーとCredentialを保存するが、ログインセッションはまだ発行しない。
+      description: 登録IDは検証時に一度だけ消費する。失敗した場合は登録開始からやり直す。成功時に新しいユーザーとCredentialを保存し、そのユーザーのログインセッションをtodo_session Cookieで発行する。
       operationId: finishRegistration
       requestBody:
         required: true
@@ -63,7 +63,11 @@ paths:
               $ref: '#/components/schemas/RegistrationRequest'
       responses:
         '204':
-          description: ユーザーとパスキーを登録した
+          description: ユーザーとパスキーを登録し、ログインセッションCookieを設定した
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
         '400':
           description: 入力不正、64KiB超の本文、登録期限切れ、使用済み登録ID、またはWebAuthn検証失敗
         '403':

@@ -34,10 +34,13 @@ func (f *fakeRegistrationService) BeginRegistration(_ context.Context, name stri
 	f.name = name
 	return "registration-token", &protocol.CredentialCreation{}, f.err
 }
-func (f *fakeRegistrationService) FinishRegistration(_ context.Context, token string, _ *protocol.ParsedCredentialCreationData) error {
+func (f *fakeRegistrationService) FinishRegistration(_ context.Context, token string, _ *protocol.ParsedCredentialCreationData) (string, error) {
 	f.finishCalls++
 	f.token = token
-	return f.err
+	if f.err != nil {
+		return "", f.err
+	}
+	return "session-token", nil
 }
 
 func TestRegistrationHandler(t *testing.T) {
@@ -132,6 +135,7 @@ func TestRegistrationHTTPIntegration(t *testing.T) {
 		Verifier:   w,
 		Accounts:   NewRepository(pool, sqlc.New(pool)),
 		Challenges: NewRegistrationChallengeStore(redisClient),
+		Sessions:   NewSessionStore(redisClient),
 	}, authService.LoginDependencies{}), nil, "http://localhost:3000")
 	e := echo.New()
 	e.POST("/begin", h.BeginRegistration)
