@@ -24,7 +24,7 @@
     <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-heading">
       <div class="auth-dialog-content">
         <div class="auth-top">
-          <p class="eyebrow">WELCOME TO TASKBOARD</p>
+          <h1 id="auth-heading">やることボード</h1>
           <button
             id="auth-theme-toggle"
             data-theme-toggle
@@ -63,36 +63,28 @@
             </svg>
           </button>
         </div>
-        <h1 id="auth-heading">パスキーで始める</h1>
-        <p class="auth-intro">タスクを管理するには、パスキーを登録するかログインしてください。</p>
         <div class="auth-options">
           <section class="auth-option" aria-labelledby="register-heading">
-            <p class="eyebrow">NEW HERE?</p>
-            <h2 id="register-heading">はじめて使う</h2>
-            <p>この端末のパスキーでユーザーを作成します。</p>
-            <label class="passkey-name-label" for="passkey-name">パスキー登録名</label>
+            <h2 id="register-heading">新規登録</h2>
+            <label class="passkey-name-label" for="passkey-name">名前</label>
             <input
               id="passkey-name"
               class="passkey-name-input"
               type="text"
               maxlength="64"
               autocomplete="nickname"
-              placeholder="例：Kyoya"
-              aria-describedby="passkey-name-help"
+              placeholder="名前を入力"
               required
             />
-            <p id="passkey-name-help" class="passkey-name-help">
-              認証器に渡すユーザー名です。保存画面での表示は端末によって異なります。
-            </p>
             <button id="register-passkey" type="button" class="button primary">
               パスキーを登録
             </button>
           </section>
           <section class="auth-option" aria-labelledby="login-heading">
-            <p class="eyebrow">WELCOME BACK</p>
-            <h2 id="login-heading">登録済みの方</h2>
-            <p>登録済みのパスキーでログインします。</p>
-            <button id="login-passkey" type="button" class="button primary">ログイン</button>
+            <h2 id="login-heading">ログイン</h2>
+            <button id="login-passkey" type="button" class="button primary">
+              パスキーでログイン
+            </button>
           </section>
         </div>
         <p id="auth-status" class="auth-status" role="status" aria-live="polite"></p>
