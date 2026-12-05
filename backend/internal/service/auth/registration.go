@@ -107,7 +107,9 @@ type registrationUser struct {
 	name string
 }
 
-func (u registrationUser) WebAuthnID() []byte                         { return u.id[:] }
+func (u registrationUser) WebAuthnID() []byte { return u.id[:] }
+
+// 認証機によってuserNameを使うののか,userDisplayNameを使うのかが異なる場合があるため両方同じものをライブラリ側に渡す
 func (u registrationUser) WebAuthnName() string                       { return u.name }
 func (u registrationUser) WebAuthnDisplayName() string                { return u.WebAuthnName() }
 func (u registrationUser) WebAuthnCredentials() []webauthn.Credential { return nil }

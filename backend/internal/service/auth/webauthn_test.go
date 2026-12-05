@@ -28,6 +28,9 @@ func TestNewWebAuthn(t *testing.T) {
 			if err == nil && instance == nil {
 				t.Fatal("NewWebAuthn() returned nil without error")
 			}
+			if err == nil && instance.Config.RPDisplayName != "やることボード" {
+				t.Fatalf("RPDisplayName = %q, want %q", instance.Config.RPDisplayName, "やることボード")
+			}
 		})
 	}
 }
