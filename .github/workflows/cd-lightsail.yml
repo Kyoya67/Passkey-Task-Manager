@@ -1,11 +1,7 @@
 name: CD Lightsail
 
 on:
-  workflow_run:
-    workflows:
-      - CI
-    types:
-      - completed
+  push:
     branches:
       - main
   workflow_dispatch:
@@ -41,7 +37,6 @@ env:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Validate deployment variables
@@ -58,14 +53,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Detect changes
         id: changes
         env:
-          EVENT_NAME: ${{ github.event_name == 'workflow_dispatch' && 'workflow_dispatch' || 'push' }}
-          BEFORE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.event.before }}
-          TARGET_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          TARGET_SHA: ${{ github.sha }}
           RUN_BACKEND: ${{ inputs.run_backend }}
           RUN_MIGRATION: ${{ inputs.run_migration }}
           UPDATE_COMPOSE: ${{ inputs.update_compose }}
@@ -85,9 +79,6 @@ jobs:
               compose=true
             fi
           else
-            if [ "${{ github.event_name }}" = "workflow_run" ]; then
-              BEFORE_SHA="$(git rev-parse "${BEFORE_SHA}^")"
-            fi
             changed_files="$(git diff --name-only "${BEFORE_SHA}" "${TARGET_SHA}")"
             backend=false
             migration=false
@@ -123,7 +114,7 @@ jobs:
         id: build-image
         env:
           REGISTRY: ${{ steps.ecr-login.outputs.registry }}
-          IMAGE_TAG: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          IMAGE_TAG: ${{ github.sha }}
         run: |
           set -euo pipefail
           image="${REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
@@ -140,7 +131,7 @@ jobs:
         id: build-migration-image
         env:
           REGISTRY: ${{ steps.ecr-login.outputs.registry }}
-          IMAGE_TAG: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          IMAGE_TAG: ${{ github.sha }}
         run: |
           set -euo pipefail
           migration_repository="${ECR_REPOSITORY%/backend}/migration"
