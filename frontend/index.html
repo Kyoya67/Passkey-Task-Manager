@@ -24,7 +24,9 @@
     <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-heading">
       <div class="auth-dialog-content">
         <div class="auth-top">
-          <h1 id="auth-heading">やることボード</h1>
+          <div>
+            <h1 id="auth-heading">やることボード</h1>
+          </div>
           <button
             id="auth-theme-toggle"
             data-theme-toggle
@@ -64,26 +66,24 @@
           </button>
         </div>
         <div class="auth-options">
-          <section class="auth-option" aria-labelledby="register-heading">
-            <h2 id="register-heading">新規登録</h2>
-            <label class="passkey-name-label" for="passkey-name">名前</label>
+          <section class="auth-option" aria-label="パスキーでログイン">
+            <button id="login-passkey" type="button" class="button primary">
+              パスキーでログイン
+            </button>
+          </section>
+          <section class="auth-option" aria-label="パスキー登録">
+            <label class="passkey-name-label" for="passkey-name">パスキーの表示名</label>
             <input
               id="passkey-name"
               class="passkey-name-input"
               type="text"
               maxlength="64"
               autocomplete="nickname"
-              placeholder="名前を入力"
+              placeholder="例：仕事用アカウント"
               required
             />
             <button id="register-passkey" type="button" class="button primary">
               パスキーを登録
-            </button>
-          </section>
-          <section class="auth-option" aria-labelledby="login-heading">
-            <h2 id="login-heading">ログイン</h2>
-            <button id="login-passkey" type="button" class="button primary">
-              パスキーでログイン
             </button>
           </section>
         </div>

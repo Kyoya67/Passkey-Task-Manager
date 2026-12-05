@@ -21,6 +21,7 @@ var ErrSessionNotFound = repository.ErrSessionNotFound
 var NewWebAuthn = service.NewWebAuthn
 var NewService = service.NewService
 var NewRepository = repository.NewRepository
+var NewSessionStore = repository.NewSessionStore
 var NewRegistrationChallengeStore = repository.NewRegistrationChallengeStore
 var registrationKey = repository.RegistrationKey
 
