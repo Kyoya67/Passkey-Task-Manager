@@ -47,16 +47,11 @@ type loginChallenges interface {
 	Consume(context.Context, [32]byte) (webauthn.SessionData, error)
 }
 
-type loginSessions interface {
-	Save(context.Context, [32]byte, [16]byte) error
-	Revoke(context.Context, string) error
-}
-
 type LoginDependencies struct {
 	Verifier   loginVerifier
 	Accounts   loginAccounts
 	Challenges loginChallenges
-	Sessions   loginSessions
+	Sessions   sessionStore
 }
 
 func (s *Service) Logout(ctx context.Context, token string) error {
@@ -136,14 +131,11 @@ func (s *Service) FinishLogin(ctx context.Context, token string, response *proto
 	if err := s.loginAccounts.UpdateCredential(ctx, id, *credential); err != nil {
 		return "", fmt.Errorf("update login credential: %w", err)
 	}
-	var sessionToken [32]byte
-	if _, err := rand.Read(sessionToken[:]); err != nil {
-		return "", fmt.Errorf("generate session token: %w", err)
+	sessionToken, err := createSession(ctx, s.loginSessions, id)
+	if err != nil {
+		return "", fmt.Errorf("create login session: %w", err)
 	}
-	if err := s.loginSessions.Save(ctx, sha256.Sum256(sessionToken[:]), id); err != nil {
-		return "", fmt.Errorf("save session: %w", err)
-	}
-	return base64.RawURLEncoding.EncodeToString(sessionToken[:]), nil
+	return sessionToken, nil
 }
 
 type loginUser struct {

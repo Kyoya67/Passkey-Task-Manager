@@ -67,6 +67,7 @@ func main() {
 			Verifier:   verifier,
 			Accounts:   authRepositoryInstance,
 			Challenges: registrationChallengeStore,
+			Sessions:   sessionStore,
 		},
 		authService.LoginDependencies{
 			Verifier:   verifier,

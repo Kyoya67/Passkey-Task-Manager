@@ -3,14 +3,17 @@ package auth
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/labstack/echo/v4"
+
+	authRepository "github.com/catechlounge/kyoya67-todo/backend/internal/repository/auth"
 )
 
 type RegistrationService interface {
 	BeginRegistration(context.Context, string) (string, *protocol.CredentialCreation, error)
-	FinishRegistration(context.Context, string, *protocol.ParsedCredentialCreationData) error
+	FinishRegistration(context.Context, string, *protocol.ParsedCredentialCreationData) (string, error)
 }
 
 type LoginService interface {
@@ -34,4 +37,13 @@ func (h *Handler) checkOrigin(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusForbidden)
 	}
 	return nil
+}
+
+func (h *Handler) setSessionCookie(c echo.Context, token string) {
+	http.SetCookie(c.Response(), &http.Cookie{
+		Name: "todo_session", Value: token, Path: "/",
+		MaxAge: int(authRepository.SessionLifetime.Seconds()), HttpOnly: true,
+		Secure: strings.HasPrefix(h.origin, "https://"), SameSite: http.SameSiteStrictMode,
+	})
+	c.Response().Header().Set("Cache-Control", "no-store")
 }

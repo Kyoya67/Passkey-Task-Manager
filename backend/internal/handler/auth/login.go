@@ -73,12 +73,7 @@ func (h *Handler) FinishLogin(c echo.Context) error {
 		c.Logger().Error("auth login finish failed: stage=internal")
 		return c.NoContent(http.StatusServiceUnavailable)
 	}
-	http.SetCookie(c.Response(), &http.Cookie{
-		Name: "todo_session", Value: token, Path: "/",
-		MaxAge: int(authRepository.SessionLifetime.Seconds()), HttpOnly: true,
-		Secure: strings.HasPrefix(h.origin, "https://"), SameSite: http.SameSiteStrictMode,
-	})
-	c.Response().Header().Set("Cache-Control", "no-store")
+	h.setSessionCookie(c, token)
 	return c.NoContent(http.StatusNoContent)
 }
 

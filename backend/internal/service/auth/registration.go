@@ -43,6 +43,7 @@ type RegistrationDependencies struct {
 	Verifier   registrationVerifier
 	Accounts   RegistrationAccounts
 	Challenges RegistrationStore
+	Sessions   sessionStore
 }
 
 func (s *Service) BeginRegistration(ctx context.Context, name string) (string, *protocol.CredentialCreation, error) {
@@ -75,31 +76,35 @@ func (s *Service) BeginRegistration(ctx context.Context, name string) (string, *
 	return base64.RawURLEncoding.EncodeToString(token[:]), options, nil
 }
 
-func (s *Service) FinishRegistration(ctx context.Context, token string, response *protocol.ParsedCredentialCreationData) error {
+func (s *Service) FinishRegistration(ctx context.Context, token string, response *protocol.ParsedCredentialCreationData) (string, error) {
 	decoded, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil || len(decoded) != 32 || response == nil {
-		return ErrInvalidRegistration
+		return "", ErrInvalidRegistration
 	}
 	registration, err := s.registrationChallenges.Consume(ctx, sha256.Sum256(decoded))
 	if err != nil {
-		return fmt.Errorf("load registration: %w", err)
+		return "", fmt.Errorf("load registration: %w", err)
 	}
 	if len(registration.Session.UserID) != 16 || !registration.Session.Expires.After(time.Now()) {
-		return ErrInvalidRegistration
+		return "", ErrInvalidRegistration
 	}
 	var userID [16]byte
 	copy(userID[:], registration.Session.UserID)
 	credential, err := s.registrationVerifier.CreateCredential(registrationUser{id: userID}, registration.Session, response)
 	if err != nil {
-		return ErrInvalidRegistration
+		return "", ErrInvalidRegistration
 	}
 	if credential == nil || len(credential.ID) == 0 || len(credential.PublicKey) == 0 {
-		return ErrInvalidRegistration
+		return "", ErrInvalidRegistration
 	}
 	if err := s.registrationAccounts.CreateAccount(ctx, userID, *credential); err != nil {
-		return fmt.Errorf("save account: %w", err)
+		return "", fmt.Errorf("save account: %w", err)
 	}
-	return nil
+	sessionToken, err := createSession(ctx, s.registrationSessions, userID)
+	if err != nil {
+		return "", fmt.Errorf("create registration session: %w", err)
+	}
+	return sessionToken, nil
 }
 
 type registrationUser struct {

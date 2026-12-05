@@ -85,15 +85,13 @@ const setAuthBusy = (busy) => {
   passkeyButton.disabled = busy;
   loginButton.disabled = busy;
 };
-const login = async (afterRegistration = false) => {
+const login = async () => {
   if (!window.PublicKeyCredential || !navigator.credentials?.get) {
     showAuthStatus('このブラウザではパスキーを利用できません。', true);
     return;
   }
   setAuthBusy(true);
-  showAuthStatus(
-    afterRegistration ? '登録できました。続けてログインしています…' : 'ログインを開始しています…'
-  );
+  showAuthStatus('ログインを開始しています…');
   try {
     const { loginId, options } = await request('/auth/login/begin', { method: 'POST' });
     const publicKey = options.publicKey;
@@ -135,7 +133,7 @@ const login = async (afterRegistration = false) => {
       error.name === 'NotAllowedError'
         ? 'ログインがキャンセルされたか、時間切れになりました。'
         : `ログインに失敗しました（${error.message}）。最初からお試しください。`;
-    showAuthStatus(afterRegistration ? `登録は完了しました。${detail}` : detail, true);
+    showAuthStatus(detail, true);
   } finally {
     setAuthBusy(false);
   }
@@ -205,7 +203,17 @@ passkeyButton.addEventListener('click', async () => {
   } finally {
     setAuthBusy(false);
   }
-  if (registered) await login(true);
+  if (registered) {
+    showAuthStatus('登録できました。タスク一覧を読み込んでいます…');
+    if (await load()) {
+      showTodoApp();
+    } else if (!authStatus.textContent) {
+      showAuthStatus(
+        '登録は完了しましたが、ログイン状態を確認できませんでした。パスキーでログインしてください。',
+        true
+      );
+    }
+  }
 });
 loginButton.addEventListener('click', () => login());
 const escapeHTML = (value) =>
