@@ -18,7 +18,7 @@ func NewWebAuthn(rpID, origin string) (*webauthn.WebAuthn, error) {
 	}
 	return webauthn.New(&webauthn.Config{
 		RPID:          rpID,
-		RPDisplayName: "Kyoya67 TODO",
+		RPDisplayName: "やることボード",
 		RPOrigins:     []string{origin},
 		AuthenticatorSelection: protocol.AuthenticatorSelection{
 			ResidentKey:      protocol.ResidentKeyRequirementRequired,

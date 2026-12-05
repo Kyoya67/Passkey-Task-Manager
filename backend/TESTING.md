@@ -8,7 +8,7 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 ## internal/auth
 
-`webauthn.go`では、次の観点をテストしている。ローカル・本番のRP IDとOriginでの初期化、不正な設定の拒否、discoverable credentialとユーザー検証の必須設定を確認する。
+`webauthn.go`では、次の観点をテストしている。ローカル・本番のRP IDとOriginでの初期化、RP表示名がプロダクト名「やることボード」であること、不正な設定の拒否、discoverable credentialとユーザー検証の必須設定を確認する。
 
 `handler.go`では、次の観点をテストしている。Fake ServiceによるHTTPステータスの変換、Origin・Content-Type・JSON・本文サイズの確認、名前入力の受け渡しと不正名の400応答、内部エラーの非公開、登録開始レスポンスのキャッシュ抑止を確認する。
 
