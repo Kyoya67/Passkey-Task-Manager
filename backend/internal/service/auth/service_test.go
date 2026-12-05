@@ -71,7 +71,7 @@ func newTestService(t *testing.T) (*Service, *fakeAccounts, *fakeRegistrations) 
 	a := &fakeAccounts{}
 	r := &fakeRegistrations{entries: make(map[[32]byte]Registration)}
 	return NewService(RegistrationDependencies{
-		Verifier: w, Accounts: a, Challenges: r, Sessions: &fakeLoginSessions{},
+		Verifier: w, Accounts: a, Challenges: r,
 	}, LoginDependencies{}), a, r
 }
 
@@ -171,14 +171,14 @@ func TestRegistrationService(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, err = s.FinishRegistration(context.Background(), token, parsed)
+			err = s.FinishRegistration(context.Background(), token, parsed)
 			switch mode {
 			case "success", "replayed":
 				if err != nil || accounts.calls != 1 || len(accounts.credential.PublicKey) == 0 {
 					t.Fatalf("registration failed: %v, calls %d", err, accounts.calls)
 				}
 				if mode == "replayed" {
-					if _, err := s.FinishRegistration(context.Background(), token, parsed); !errors.Is(err, ErrInvalidRegistration) {
+					if err := s.FinishRegistration(context.Background(), token, parsed); !errors.Is(err, ErrInvalidRegistration) {
 						t.Fatalf("replay accepted: %v", err)
 					}
 					if accounts.calls != 1 {
@@ -204,11 +204,11 @@ func TestRegistrationService(t *testing.T) {
 func TestFinishRegistrationInvalidInput(t *testing.T) {
 	s, accounts, _ := newTestService(t)
 	for _, token := range []string{"", "!", "YQ"} {
-		if _, err := s.FinishRegistration(context.Background(), token, &protocol.ParsedCredentialCreationData{}); !errors.Is(err, ErrInvalidRegistration) {
+		if err := s.FinishRegistration(context.Background(), token, &protocol.ParsedCredentialCreationData{}); !errors.Is(err, ErrInvalidRegistration) {
 			t.Fatalf("got %v", err)
 		}
 	}
-	if _, err := s.FinishRegistration(context.Background(), base64.RawURLEncoding.EncodeToString(make([]byte, 32)), nil); !errors.Is(err, ErrInvalidRegistration) {
+	if err := s.FinishRegistration(context.Background(), base64.RawURLEncoding.EncodeToString(make([]byte, 32)), nil); !errors.Is(err, ErrInvalidRegistration) {
 		t.Fatalf("got %v", err)
 	}
 	if accounts.calls != 0 {
@@ -256,7 +256,7 @@ func TestVerifierErrorsAndInvalidCredential(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.FinishRegistration(context.Background(), token, &protocol.ParsedCredentialCreationData{}); !errors.Is(err, ErrInvalidRegistration) {
+		if err := s.FinishRegistration(context.Background(), token, &protocol.ParsedCredentialCreationData{}); !errors.Is(err, ErrInvalidRegistration) {
 			t.Fatalf("got %v", err)
 		}
 	}

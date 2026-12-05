@@ -17,7 +17,6 @@ type Service struct {
 	registrationVerifier   registrationVerifier
 	registrationAccounts   RegistrationAccounts
 	registrationChallenges RegistrationStore
-	registrationSessions   sessionStore
 	loginVerifier          loginVerifier
 	loginAccounts          loginAccounts
 	loginChallenges        loginChallenges
@@ -29,7 +28,6 @@ func NewService(registration RegistrationDependencies, login LoginDependencies) 
 		registrationVerifier:   registration.Verifier,
 		registrationAccounts:   registration.Accounts,
 		registrationChallenges: registration.Challenges,
-		registrationSessions:   registration.Sessions,
 		loginVerifier:          login.Verifier,
 		loginAccounts:          login.Accounts,
 		loginChallenges:        login.Challenges,
