@@ -258,11 +258,11 @@ AWS環境は1つとし、現在はLightsail版を利用する。Terraformの`dep
 
 [ダーク版](asset/architecture/aws-architecture-lightsail-dark.png) · [HTML版](asset/architecture/aws-architecture-lightsail-built.html) · [編集用HTML](asset/architecture/aws-architecture-lightsail.html)
 
-Route 53のAPI用AレコードはLightsailのStatic IPを参照する。ブラウザは名前解決後、Lightsail上のCaddyへ直接接続する。Caddyは80・443番で待ち受け、HTTPをHTTPSへリダイレクトし、TLSを終端してComposeネットワーク内の`backend:8080`へ転送する。DNSは名前解決に使われ、HTTPリクエストを中継するものではない。
+Route 53のAPI用AレコードはLightsailのStatic IPを参照する。ブラウザは名前解決後、Lightsail上のNginxへ直接接続する。Nginxは80・443番で待ち受け、HTTPをHTTPSへリダイレクトし、TLSを終端してComposeネットワーク内の`backend:8080`へ転送する。CertbotはHTTP-01用の共有領域を通じて証明書を取得・更新し、Nginxは証明書の更新を検知して設定を再読み込みする。初回発行まで443番は利用できないため切替時に短い停止が生じうる。DNSは名前解決に使われ、HTTPリクエストを中継するものではない。
 
-1台のLightsail上でCaddy、Go/Echoのバックエンド、PostgreSQL、RedisをDocker Composeで動かす。バックエンドのホスト側ポート公開は`127.0.0.1:8080`に限定し、PostgreSQLとRedisはホスト側へポートを公開しない。タスク・パスキーの公開鍵などを保存するPostgreSQLは`postgres_data`で永続化し、Caddyは`caddy_data`と`caddy_config`を利用する。Redisはチャレンジ・セッションなどの短期データを扱い、RDB・AOFによる永続化を無効にしているため、再作成時にはセッションなどが失われる。
+1台のLightsail上でNginx、Certbot、Go/Echoのバックエンド、PostgreSQL、RedisをDocker Composeで動かす。バックエンドのホスト側ポート公開は`127.0.0.1:8080`に限定し、PostgreSQLとRedisはホスト側へポートを公開しない。タスク・パスキーの公開鍵などを保存するPostgreSQLは`postgres_data`で永続化し、証明書は`letsencrypt`で永続化する。Redisはチャレンジ・セッションなどの短期データを扱い、RDB・AOFによる永続化を無効にしているため、再作成時にはセッションなどが失われる。
 
-GitHub ActionsはAWS OIDCで認証し、バックエンド・マイグレーション用イメージをECRで管理する。SSM Parameter Storeから取得した設定値をTailscale経由のSSH標準入力でLightsailへ渡し、デプロイスクリプトがComposeのプロセス環境へ注入する。Compose・Caddyfileも必要時に転送する。マイグレーション対象の変更がある場合は専用コンテナを単発実行し、成功した後にバックエンドを更新する。
+GitHub ActionsはAWS OIDCで認証し、バックエンド・マイグレーション用イメージをECRで管理する。SSM Parameter Storeから取得した設定値をTailscale経由のSSH標準入力でLightsailへ渡し、デプロイスクリプトがComposeのプロセス環境へ注入する。Compose・Nginx/Certbot設定も必要時に転送する。Caddyからの切替時は旧コンテナを停止してポートを開放する。マイグレーション対象の変更がある場合は専用コンテナを単発実行し、成功した後にバックエンドを更新する。
 
 この構成はALB・RDS・ElastiCacheなどの固定費を抑えられる一方、アプリケーションとDBを同一ホストで運用するため、障害の影響が集中する。ホストの更新・容量管理・バックアップは別途必要であり、Dockerボリュームの永続化だけでは外部バックアップにならない。
 

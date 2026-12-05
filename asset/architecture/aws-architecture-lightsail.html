@@ -134,6 +134,8 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 
 .node:hover .tile { border-color: var(--color-accent); }
 .tile img { width:34px; height:34px; object-fit:contain; }
 .tile.wide img { width:44px; }                       /* wide-aspect logos */
+.tile.nginx-logo { position:relative; overflow:hidden; }
+.tile.nginx-logo img { position:absolute; left:4px; top:1px; width:212px; max-width:none; height:60px; }
 .tile.dark { background: var(--color-graphite); border-color: var(--color-graphite); }  /* white/light logos */
 .tile.bare { background:none; border:none; box-shadow:none; }
 .tile.bare img { width:60px; height:60px; }
@@ -176,7 +178,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="kicker">stack-diagram / passkey-todo / Lightsail</div>
       <h1>Lightsail構成</h1>
     </div>
-    <p class="lede">Compose・Caddyfile・CD workflow・Terraformに基づく構成。CaddyがHTTPSを終端し、同一ホストのバックエンドへ転送する。</p>
+    <p class="lede">Compose・Nginx設定・CD workflow・Terraformに基づく構成。NginxがHTTPSを終端し、Certbotが証明書を更新する。</p>
   </header>
 
   <div class="scroller">
@@ -196,7 +198,8 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 <path class="aws" d="M796 480 H1064" marker-end="url(#open)"/><text class="el" x="930" y="468" text-anchor="middle">SQL :5432</text>
 <path class="aws" d="M760 556 V624" marker-end="url(#open)"/><text class="el" x="825" y="590" text-anchor="middle">Redis :6379</text>
 <path class="aws dash" d="M1100 624 V556" marker-end="url(#open)"/><text class="el" x="1160" y="590" text-anchor="middle">migrate up</text>
-<path class="aws" d="M470 556 V804" marker-end="url(#open)"/><text class="el" x="555" y="745" text-anchor="middle">persist TLS / config</text>
+<path class="aws" d="M470 556 V624" marker-end="url(#open)"/><text class="el" x="560" y="590" text-anchor="middle">ACME / TLS</text>
+<path class="aws" d="M470 736 V804" marker-end="url(#open)"/><text class="el" x="570" y="770" text-anchor="middle">persist certificates</text>
 <path class="aws" d="M1136 480 H1260 V840 H1136" marker-end="url(#open)"/><text class="el" x="1265" y="780" text-anchor="middle">persist DB</text>
 <path class="n dash" d="M110 1094 V936" marker-end="url(#open)"/><text class="el" x="160" y="1030" text-anchor="middle">SSH / SCP</text>
 <path class="n dash" d="M146 860 H294" marker-end="url(#open)"/><text class="el" x="220" y="848" text-anchor="middle">deploy + config</text>
@@ -208,21 +211,22 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 <div class="node" style="left:10px;top:450px;width:200px"><div class="tile "><img src="%%ICON_user%%" alt=""></div><div class="name"><span>User</span></div><div class="role"><span>browser</span></div></div>
 <div class="node" style="left:370px;top:100px;width:200px"><div class="tile bare"><img src="%%ICON_amplify%%" alt=""></div><div class="name"><span>AWS Amplify</span></div><div class="role"><span>frontend hosting</span></div></div>
 <div class="node" style="left:700px;top:100px;width:200px"><div class="tile bare"><img src="%%ICON_route53%%" alt=""></div><div class="name"><span>Amazon Route 53</span></div><div class="role"><span>API A record</span></div></div>
-<div class="node" style="left:370px;top:450px;width:200px"><div class="tile "><img src="%%ICON_caddy%%" alt=""></div><div class="name"><span>Caddy</span></div><div class="role"><span>TLS / HTTP → HTTPS</span></div></div>
+<div class="node" style="left:370px;top:450px;width:200px"><div class="tile nginx-logo"><img src="nginx-logo.svg" alt=""></div><div class="name"><span>Nginx</span></div><div class="role"><span>TLS / HTTP → HTTPS</span></div></div>
+<div class="node" style="left:370px;top:630px;width:200px"><div class="tile "><img src="%%ICON_migration%%" alt=""></div><div class="name"><span>Certbot</span></div><div class="role"><span>HTTP-01 / renew</span></div></div>
 <div class="node" style="left:660px;top:450px;width:200px"><div class="tile "><img src="%%ICON_backend%%" alt=""></div><div class="name"><span>バックエンド</span></div><div class="role"><span>Go / Echo · :8080</span></div></div>
 <div class="node" style="left:1000px;top:450px;width:200px"><div class="tile "><img src="%%ICON_postgres%%" alt=""></div><div class="name"><span>PostgreSQL 16</span></div><div class="role"><span>db:5432 · TODO / passkeys</span></div></div>
 <div class="node" style="left:660px;top:630px;width:200px"><div class="tile "><img src="%%ICON_redis%%" alt=""></div><div class="name"><span>Redis 7.4</span></div><div class="role"><span>redis:6379 · session / challenge</span></div></div>
 <div class="node" style="left:1000px;top:630px;width:200px"><div class="tile "><img src="%%ICON_migration%%" alt=""></div><div class="name"><span>Migration</span></div><div class="role"><span>one-shot · before backend</span></div></div>
-<div class="node" style="left:370px;top:810px;width:200px"><div class="tile "><img src="%%ICON_volume%%" alt=""></div><div class="name"><span>Caddy volumes</span></div><div class="role"><span>caddy_data / caddy_config</span></div></div>
+<div class="node" style="left:370px;top:810px;width:200px"><div class="tile "><img src="%%ICON_volume%%" alt=""></div><div class="name"><span>TLS volume</span></div><div class="role"><span>letsencrypt / ACME</span></div></div>
 <div class="node" style="left:1000px;top:810px;width:200px"><div class="tile "><img src="%%ICON_volume%%" alt=""></div><div class="name"><span>Postgres volume</span></div><div class="role"><span>postgres_data</span></div></div>
 <div class="node" style="left:10px;top:1100px;width:200px"><div class="tile "><img src="%%ICON_github-actions%%" alt=""></div><div class="name"><span>GitHub Actions</span></div><div class="role"><span>main push / manual · AWS OIDC</span></div></div>
 <div class="node" style="left:10px;top:830px;width:200px"><div class="tile "><img src="%%ICON_tailscale%%" alt=""></div><div class="name"><span>Tailscale</span></div><div class="role"><span>private SSH transport</span></div></div>
 <div class="node" style="left:660px;top:1100px;width:200px"><div class="tile bare"><img src="%%ICON_ecr%%" alt=""></div><div class="name"><span>Amazon ECR</span></div><div class="role"><span>backend / migration images</span></div></div>
 <div class="node" style="left:1000px;top:1100px;width:200px"><div class="tile bare"><img src="%%ICON_ssm%%" alt=""></div><div class="name"><span>AWS Systems Manager</span></div><div class="role"><span>Parameter Store / SecureString</span></div></div>
 <div style="position:absolute;left:620px;top:790px;width:270px;font-size:12px;line-height:1.9;color:var(--color-neutral)">
-ホスト公開：Caddy 80 / 443<br>backend：127.0.0.1:8080のみ<br>DB / Redis：ホスト側ポート公開なし<br>Redis：RDB・AOFとも無効<br>Migration：成功後にbackendを更新
+ホスト公開：Nginx 80 / 443<br>backend：127.0.0.1:8080のみ<br>DB / Redis：ホスト側ポート公開なし<br>Redis：RDB・AOFとも無効<br>Migration：成功後にbackendを更新
 </div>
-<div style="position:absolute;left:325px;top:938px;font-size:12px;color:var(--color-muted)">SSH経由でCompose・Caddyfile・デプロイスクリプトを転送。SSM値はプロセス環境へ注入。</div>
+<div style="position:absolute;left:325px;top:938px;font-size:12px;color:var(--color-muted)">SSH経由でCompose・Nginx設定・デプロイスクリプトを転送。SSM値はプロセス環境へ注入。</div>
 
   </div>
   </div>
@@ -234,8 +238,8 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
   </div>
 
   <div class="foot">
-    <span>Sources: compose.lightsail.yaml / Caddyfile / cd-lightsail.yml / infra · 実線：通信・保存、破線：DNS・CD</span>
-    <span>Icons: AWS Architecture Icons / Lucide / gilbarbara/logos · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
+    <span>Sources: compose.lightsail.yaml / nginx / cd-lightsail.yml / infra · 実線：通信・保存、破線：DNS・CD</span>
+    <span>Icons: AWS Architecture Icons / Lucide / gilbarbara/logos / nginx.org · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
   </div>
 
 </div>
