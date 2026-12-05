@@ -89,7 +89,7 @@ jobs:
             if printf '%s\n' "${changed_files}" | grep -Eq '^backend/db/migration/'; then
               migration=true
             fi
-            if printf '%s\n' "${changed_files}" | grep -Eq '^compose\.lightsail\.yaml$|^Caddyfile$|^\.github/workflows/cd-lightsail\.yml$'; then
+            if printf '%s\n' "${changed_files}" | grep -Eq '^compose\.lightsail\.yaml$|^nginx/|^Caddyfile$|^\.github/workflows/cd-lightsail\.yml$'; then
               compose=true
             fi
           fi
@@ -170,12 +170,15 @@ jobs:
         if: steps.changes.outputs.compose == 'true'
         run: |
           set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
+            -i ~/.ssh/lightsail_cd "${LIGHTSAIL_SSH_USER}@${LIGHTSAIL_HOST}" \
+            "mkdir -p '${LIGHTSAIL_APP_DIR}/nginx' && if [ -f '${LIGHTSAIL_APP_DIR}/compose.yaml' ]; then cp '${LIGHTSAIL_APP_DIR}/compose.yaml' '${LIGHTSAIL_APP_DIR}/compose.previous.yaml'; fi"
           scp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
             -i ~/.ssh/lightsail_cd compose.lightsail.yaml \
             "${LIGHTSAIL_SSH_USER}@${LIGHTSAIL_HOST}:${LIGHTSAIL_APP_DIR}/compose.yaml"
           scp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
-            -i ~/.ssh/lightsail_cd Caddyfile \
-            "${LIGHTSAIL_SSH_USER}@${LIGHTSAIL_HOST}:${LIGHTSAIL_APP_DIR}/Caddyfile"
+            -i ~/.ssh/lightsail_cd nginx/http.conf nginx/https.conf nginx/start.sh nginx/renew.sh \
+            "${LIGHTSAIL_SSH_USER}@${LIGHTSAIL_HOST}:${LIGHTSAIL_APP_DIR}/nginx/"
 
       - name: Authenticate Lightsail to ECR
         if: steps.changes.outputs.backend == 'true' || steps.changes.outputs.migration == 'true'
@@ -248,7 +251,10 @@ jobs:
               compose('run', '--rm', 'migration', 'up')
 
           if data['compose_changed']:
-              compose('up', '-d', '--no-build')
+              previous_compose = app_dir / 'compose.previous.yaml'
+              if previous_compose.is_file() and '\n  caddy:' in previous_compose.read_text():
+                  subprocess.run(['docker', 'compose', '-f', str(previous_compose), 'stop', 'caddy'], check=True, env=env)
+              compose('up', '-d', '--no-build', '--remove-orphans')
           else:
               compose('up', '-d', '--no-deps', '--no-build', 'backend')
           compose('ps', 'backend')

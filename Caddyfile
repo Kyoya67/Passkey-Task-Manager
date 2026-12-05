@@ -1,3 +1,0 @@
-api.passkey-task-manager.kyo8.dev {
-  reverse_proxy backend:8080
-}
