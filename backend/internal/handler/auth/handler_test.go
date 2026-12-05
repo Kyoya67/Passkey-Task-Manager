@@ -34,13 +34,10 @@ func (f *fakeRegistrationService) BeginRegistration(_ context.Context, name stri
 	f.name = name
 	return "registration-token", &protocol.CredentialCreation{}, f.err
 }
-func (f *fakeRegistrationService) FinishRegistration(_ context.Context, token string, _ *protocol.ParsedCredentialCreationData) (string, error) {
+func (f *fakeRegistrationService) FinishRegistration(_ context.Context, token string, _ *protocol.ParsedCredentialCreationData) error {
 	f.finishCalls++
 	f.token = token
-	if f.err != nil {
-		return "", f.err
-	}
-	return "session-token", nil
+	return f.err
 }
 
 func TestRegistrationHandler(t *testing.T) {
@@ -96,8 +93,8 @@ func TestRegistrationHandler(t *testing.T) {
 			if tc.name == "begin" && (w.Header().Get("Cache-Control") != "no-store" || !strings.Contains(w.Body.String(), "registration-token") || service.name != "Alice") {
 				t.Fatal("missing no-store or token")
 			}
-			if tc.name == "finish" && (service.token != "registration-token" || w.Body.Len() != 0) {
-				t.Fatal("wrong token or nonempty response")
+			if tc.name == "finish" && (service.token != "registration-token" || w.Body.Len() != 0 || len(w.Result().Cookies()) != 0) {
+				t.Fatal("wrong token, nonempty response, or registration issued a session")
 			}
 		})
 	}
@@ -135,7 +132,6 @@ func TestRegistrationHTTPIntegration(t *testing.T) {
 		Verifier:   w,
 		Accounts:   NewRepository(pool, sqlc.New(pool)),
 		Challenges: NewRegistrationChallengeStore(redisClient),
-		Sessions:   NewSessionStore(redisClient),
 	}, authService.LoginDependencies{}), nil, "http://localhost:3000")
 	e := echo.New()
 	e.POST("/begin", h.BeginRegistration)

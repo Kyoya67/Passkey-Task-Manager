@@ -151,7 +151,6 @@ passkeyButton.addEventListener('click', async () => {
   }
   setAuthBusy(true);
   showAuthStatus('登録を開始しています…');
-  let registered = false;
   try {
     // registrationIdはRedisのキー
     const { registrationId, options } = await request('/auth/registration/begin', {
@@ -192,7 +191,7 @@ passkeyButton.addEventListener('click', async () => {
         },
       }),
     });
-    registered = true;
+    showAuthStatus('登録できました。パスキーでログインしてください。');
   } catch (error) {
     showAuthStatus(
       error.name === 'NotAllowedError'
@@ -202,17 +201,6 @@ passkeyButton.addEventListener('click', async () => {
     );
   } finally {
     setAuthBusy(false);
-  }
-  if (registered) {
-    showAuthStatus('登録できました。タスク一覧を読み込んでいます…');
-    if (await load()) {
-      showTodoApp();
-    } else if (!authStatus.textContent) {
-      showAuthStatus(
-        '登録は完了しましたが、ログイン状態を確認できませんでした。パスキーでログインしてください。',
-        true
-      );
-    }
   }
 });
 loginButton.addEventListener('click', () => login());

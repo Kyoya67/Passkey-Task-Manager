@@ -69,13 +69,11 @@ func (h *Handler) FinishRegistration(c echo.Context) error {
 	if err != nil {
 		return c.NoContent(http.StatusBadRequest)
 	}
-	token, err := h.service.FinishRegistration(c.Request().Context(), request.RegistrationId, parsed)
-	if err != nil {
+	if err := h.service.FinishRegistration(c.Request().Context(), request.RegistrationId, parsed); err != nil {
 		if errors.Is(err, authService.ErrInvalidRegistration) {
 			return c.NoContent(http.StatusBadRequest)
 		}
 		return c.NoContent(http.StatusServiceUnavailable)
 	}
-	h.setSessionCookie(c, token)
 	return c.NoContent(http.StatusNoContent)
 }

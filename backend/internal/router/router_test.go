@@ -20,8 +20,8 @@ type registrationService struct{}
 func (registrationService) BeginRegistration(context.Context, string) (string, *protocol.CredentialCreation, error) {
 	return "token", &protocol.CredentialCreation{}, nil
 }
-func (registrationService) FinishRegistration(context.Context, string, *protocol.ParsedCredentialCreationData) (string, error) {
-	return "session-token", nil
+func (registrationService) FinishRegistration(context.Context, string, *protocol.ParsedCredentialCreationData) error {
+	return nil
 }
 
 func TestRegister(t *testing.T) {
