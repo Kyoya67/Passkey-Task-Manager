@@ -11,9 +11,9 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"github.com/Kyoya67/passkey-todo/backend/internal/openapi"
-	authRepository "github.com/Kyoya67/passkey-todo/backend/internal/repository/auth"
-	authService "github.com/Kyoya67/passkey-todo/backend/internal/service/auth"
+	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/openapi"
+	authRepository "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/repository/auth"
+	authService "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/auth"
 )
 
 func (h *Handler) BeginLogin(c echo.Context) error {

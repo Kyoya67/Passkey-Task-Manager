@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	service "github.com/Kyoya67/passkey-todo/backend/internal/service/auth"
+	service "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/auth"
 	"github.com/redis/go-redis/v9"
 )
 

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	sqlc "github.com/Kyoya67/passkey-todo/backend/internal/database/sqlc"
+	sqlc "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/database/sqlc"
 )
 
 type failingStarter struct{}

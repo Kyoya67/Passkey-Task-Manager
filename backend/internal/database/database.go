@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Kyoya67/passkey-todo/backend/internal/config"
+	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/config"
 )
 
 func NewPool(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {

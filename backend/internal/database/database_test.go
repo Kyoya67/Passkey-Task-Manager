@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kyoya67/passkey-todo/backend/internal/config"
+	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/config"
 )
 
 func TestBuildDSN(t *testing.T) {

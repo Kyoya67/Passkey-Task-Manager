@@ -8,7 +8,7 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/labstack/echo/v4"
 
-	authRepository "github.com/Kyoya67/passkey-todo/backend/internal/repository/auth"
+	authRepository "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/repository/auth"
 )
 
 type RegistrationService interface {

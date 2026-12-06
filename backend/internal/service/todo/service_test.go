@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	sqlc "github.com/Kyoya67/passkey-todo/backend/internal/database/sqlc"
+	sqlc "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/database/sqlc"
 )
 
 type fakeRepository struct {

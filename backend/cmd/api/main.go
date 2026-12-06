@@ -9,17 +9,17 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/Kyoya67/passkey-todo/backend/internal/config"
-	"github.com/Kyoya67/passkey-todo/backend/internal/database"
-	sqlc "github.com/Kyoya67/passkey-todo/backend/internal/database/sqlc"
-	authHandler "github.com/Kyoya67/passkey-todo/backend/internal/handler/auth"
-	todoHandler "github.com/Kyoya67/passkey-todo/backend/internal/handler/todo"
-	"github.com/Kyoya67/passkey-todo/backend/internal/middleware"
-	authRepository "github.com/Kyoya67/passkey-todo/backend/internal/repository/auth"
-	todoRepository "github.com/Kyoya67/passkey-todo/backend/internal/repository/todo"
-	"github.com/Kyoya67/passkey-todo/backend/internal/router"
-	authService "github.com/Kyoya67/passkey-todo/backend/internal/service/auth"
-	todoService "github.com/Kyoya67/passkey-todo/backend/internal/service/todo"
+	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/config"
+	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/database"
+	sqlc "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/database/sqlc"
+	authHandler "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/handler/auth"
+	todoHandler "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/handler/todo"
+	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/middleware"
+	authRepository "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/repository/auth"
+	todoRepository "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/repository/todo"
+	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/router"
+	authService "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/auth"
+	todoService "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/todo"
 )
 
 func main() {
