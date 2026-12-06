@@ -7,8 +7,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	sqlc "github.com/catechlounge/kyoya67-todo/backend/internal/database/sqlc"
-	service "github.com/catechlounge/kyoya67-todo/backend/internal/service/todo"
+	sqlc "github.com/Kyoya67/passkey-todo/backend/internal/database/sqlc"
+	service "github.com/Kyoya67/passkey-todo/backend/internal/service/todo"
 )
 
 type Repository struct {

@@ -3,9 +3,9 @@ package router
 import (
 	"github.com/labstack/echo/v4"
 
-	authHandler "github.com/catechlounge/kyoya67-todo/backend/internal/handler/auth"
-	todoHandler "github.com/catechlounge/kyoya67-todo/backend/internal/handler/todo"
-	"github.com/catechlounge/kyoya67-todo/backend/internal/openapi"
+	authHandler "github.com/Kyoya67/passkey-todo/backend/internal/handler/auth"
+	todoHandler "github.com/Kyoya67/passkey-todo/backend/internal/handler/todo"
+	"github.com/Kyoya67/passkey-todo/backend/internal/openapi"
 )
 
 type handlers struct {

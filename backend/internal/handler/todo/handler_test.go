@@ -14,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 
-	sqlc "github.com/catechlounge/kyoya67-todo/backend/internal/database/sqlc"
-	"github.com/catechlounge/kyoya67-todo/backend/internal/middleware"
-	"github.com/catechlounge/kyoya67-todo/backend/internal/openapi"
+	sqlc "github.com/Kyoya67/passkey-todo/backend/internal/database/sqlc"
+	"github.com/Kyoya67/passkey-todo/backend/internal/middleware"
+	"github.com/Kyoya67/passkey-todo/backend/internal/openapi"
 )
 
 var testUserID = [16]byte{1}

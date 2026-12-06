@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"time"
 
-	service "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
+	service "github.com/Kyoya67/passkey-todo/backend/internal/service/auth"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/redis/go-redis/v9"
 )

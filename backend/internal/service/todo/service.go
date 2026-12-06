@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	sqlc "github.com/catechlounge/kyoya67-todo/backend/internal/database/sqlc"
+	sqlc "github.com/Kyoya67/passkey-todo/backend/internal/database/sqlc"
 )
 
 var (

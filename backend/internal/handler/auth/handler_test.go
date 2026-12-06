@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	sqlc "github.com/catechlounge/kyoya67-todo/backend/internal/database/sqlc"
-	"github.com/catechlounge/kyoya67-todo/backend/internal/openapi"
-	authService "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
+	sqlc "github.com/Kyoya67/passkey-todo/backend/internal/database/sqlc"
+	"github.com/Kyoya67/passkey-todo/backend/internal/openapi"
+	authService "github.com/Kyoya67/passkey-todo/backend/internal/service/auth"
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/labstack/echo/v4"
