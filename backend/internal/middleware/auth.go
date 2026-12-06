@@ -8,7 +8,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	authRepository "github.com/catechlounge/kyoya67-todo/backend/internal/repository/auth"
+	authRepository "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/repository/auth"
 )
 
 type sessionLoader interface {

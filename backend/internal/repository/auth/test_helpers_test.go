@@ -1,6 +1,6 @@
 package auth
 
-import service "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
+import service "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/auth"
 
 type Registration = service.Registration
 

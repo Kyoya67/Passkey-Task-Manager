@@ -9,8 +9,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	repository "github.com/catechlounge/kyoya67-todo/backend/internal/repository/auth"
-	service "github.com/catechlounge/kyoya67-todo/backend/internal/service/auth"
+	repository "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/repository/auth"
+	service "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/auth"
 	"github.com/fxamacker/cbor/v2"
 	"github.com/go-webauthn/webauthn/protocol"
 )

@@ -1,4 +1,4 @@
-module github.com/catechlounge/kyoya67-todo/backend
+module github.com/Kyoya67/Passkey-Task-Manager/backend
 
 go 1.25.5
 

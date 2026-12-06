@@ -9,7 +9,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	auth "github.com/catechlounge/kyoya67-todo/backend/internal/repository/auth"
+	auth "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/repository/auth"
 )
 
 type fakeSessions struct {

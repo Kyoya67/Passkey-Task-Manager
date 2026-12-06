@@ -1,6 +1,6 @@
 package todo
 
-import service "github.com/catechlounge/kyoya67-todo/backend/internal/service/todo"
+import service "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/todo"
 
 var testUserID = [16]byte{1}
 

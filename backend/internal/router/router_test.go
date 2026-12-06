@@ -10,9 +10,9 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/labstack/echo/v4"
 
-	auth "github.com/catechlounge/kyoya67-todo/backend/internal/handler/auth"
-	todo "github.com/catechlounge/kyoya67-todo/backend/internal/handler/todo"
-	"github.com/catechlounge/kyoya67-todo/backend/internal/openapi"
+	auth "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/handler/auth"
+	todo "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/handler/todo"
+	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/openapi"
 )
 
 type registrationService struct{}

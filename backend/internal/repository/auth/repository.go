@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	sqlc "github.com/catechlounge/kyoya67-todo/backend/internal/database/sqlc"
+	sqlc "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/database/sqlc"
 )
 
 type transactionStarter interface {

@@ -7,10 +7,10 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	sqlc "github.com/catechlounge/kyoya67-todo/backend/internal/database/sqlc"
-	"github.com/catechlounge/kyoya67-todo/backend/internal/middleware"
-	"github.com/catechlounge/kyoya67-todo/backend/internal/openapi"
-	service "github.com/catechlounge/kyoya67-todo/backend/internal/service/todo"
+	sqlc "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/database/sqlc"
+	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/middleware"
+	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/openapi"
+	service "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/todo"
 )
 
 type todoService interface {
