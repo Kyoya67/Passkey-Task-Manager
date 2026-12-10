@@ -19,7 +19,7 @@ INSERT INTO todos (
     (SELECT COALESCE(MAX(position), 0) + 1 FROM todos
      WHERE user_id = $2::uuid AND status = $3)
 )
-RETURNING id, title, created_at, updated_at, user_id, status, position
+RETURNING id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on
 `
 
 type CreateTodoParams struct {
@@ -39,6 +39,8 @@ func (q *Queries) CreateTodo(ctx context.Context, arg CreateTodoParams) (Todo, e
 		&i.UserID,
 		&i.Status,
 		&i.Position,
+		&i.GoalID,
+		&i.CompletedOn,
 	)
 	return i, err
 }
@@ -69,7 +71,9 @@ SELECT
     updated_at,
     user_id,
     status,
-    position
+    position,
+    goal_id,
+    completed_on
 FROM todos
 WHERE user_id = $1::uuid
   AND title ILIKE '%' || $2::text || '%'
@@ -107,6 +111,8 @@ func (q *Queries) ListTodos(ctx context.Context, arg ListTodosParams) ([]Todo, e
 			&i.UserID,
 			&i.Status,
 			&i.Position,
+			&i.GoalID,
+			&i.CompletedOn,
 		); err != nil {
 			return nil, err
 		}
@@ -130,7 +136,7 @@ SET
     status = COALESCE(NULLIF($2::text, ''), target.status),
     updated_at = NOW()
 WHERE target.id = $4 AND target.user_id = $3::uuid
-RETURNING target.id, target.title, target.created_at, target.updated_at, target.user_id, target.status, target.position
+RETURNING target.id, target.title, target.created_at, target.updated_at, target.user_id, target.status, target.position, target.goal_id, target.completed_on
 `
 
 type UpdateTodoParams struct {
@@ -156,6 +162,8 @@ func (q *Queries) UpdateTodo(ctx context.Context, arg UpdateTodoParams) (Todo, e
 		&i.UserID,
 		&i.Status,
 		&i.Position,
+		&i.GoalID,
+		&i.CompletedOn,
 	)
 	return i, err
 }

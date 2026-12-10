@@ -157,8 +157,10 @@ ECS向けのCDは`.github/workflows/cd-ecs.yml`として残し、手動実行だ
 
 `````mermaid
 erDiagram
-    users o|--o{ todos : "所有する"
+    users ||--o{ goals : "所有する"
+    users ||--o{ todos : "所有する"
     users ||--o{ passkey_credentials : "登録する"
+    goals o|--o{ todos : "タスクを持つ"
 
     users {
         UUID id PK
@@ -168,9 +170,23 @@ erDiagram
     todos {
         BIGSERIAL id PK
         UUID user_id FK "NOT NULL"
+        BIGINT goal_id FK "NULL可"
         TEXT title
         TEXT status
         BIGINT position "状態ごとの表示順"
+        DATE completed_on "NULL可・完了記録日"
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+
+    goals {
+        BIGSERIAL id PK
+        UUID user_id FK "NOT NULL"
+        TEXT name
+        TEXT color
+        DATE start_date "開始日"
+        DATE due_date "期限"
+        DATE achieved_on "NULL可・達成日"
         TIMESTAMPTZ created_at
         TIMESTAMPTZ updated_at
     }
@@ -184,7 +200,15 @@ erDiagram
     }
 `````
 
-`users`はユーザーのIDと作成日時を管理する。`passkey_credentials`はユーザーに紐づくパスキーの公開鍵など、検証に必要な認証情報を保存する。`todos`は所有者ID、タイトル、状態、同じ状態のタスク内の表示順、作成・更新日時を保存し、ユーザーごとに参照する。
+`users`はユーザーのIDと作成日時を管理する。`passkey_credentials`はユーザーに紐づくパスキーの公開鍵など、検証に必要な認証情報を保存する。`goals`はユーザーが所有する目標の名前・色・開始日・期限・達成日を保持する。開始日と期限は必須で、開始日は期限以前でなければならない。`todos`は所有者ID、目標ID、タイトル、状態、同じ状態のタスク内の表示順、完了記録日、作成・更新日時を保存する。
+
+目標を持たない既存タスクを保持するため、`todos.goal_id`はNULLを許可する。新規タスクで目標への紐付けを必須にする扱いはアプリケーション層で行う。`goals`には`UNIQUE (id, user_id)`を設け、`todos(goal_id, user_id)`から参照する複合外部キーで、異なるユーザーの目標への紐付けをDBでも拒否する。目標削除時にタスクを失わないよう、複合外部キーの削除動作は既定の制限とする。
+
+タスクの`status`は既存の3状態を維持する。`status = 'completed'`かつ`completed_on IS NULL`は完了済み・未記録、`completed_on IS NOT NULL`は完了記録済みを表す。記録日は完了状態のタスクにだけ設定できるCHECK制約を置く。完了記録後もタスク行を保持し、完了記録済みタスクのボード除外、通常編集・削除の制限、記録日の変更は後続のアプリケーション層で実装する。`goals.achieved_on`は目標達成イベントの日付を保持し、進捗値は所属タスクの状態から集計する。
+
+活動カレンダー用テーブルは追加しない。目標の期間・色は`goals`、完了記録日とタスク名は`todos`から取得できる。目標の色・期間を変更すると過去月の表示にも反映される。期間外に記録したタスクのカレンダー表示ルールは未決定であり、API設計時に確定する。
+
+マイグレーションでは既存のタスク行を削除・再作成せず、追加する`goal_id`と`completed_on`はNULLで初期化する。既存の`updated_at`は実際の完了日と保証できないため、完了記録日に流用しない。ロールバックでは新しい目標データと記録日は失われるため、downマイグレーションはスキーマを戻す用途であり、データ保持が必要な環境ではバックアップを先に取得する。
 
 タスクの優先度は利用されていなかったため削除し、`position`を未着手・進行中・完了それぞれの列内での並べ替えに使う。マイグレーションでは、未着手・進行中は従来の優先度グループ順とグループ内順位、完了は従来の更新日時順を、状態ごとの連続した`position`へ変換する。ロールバック時は列と順位を復元するが、以前の優先度区分は復元できず、`medium`として扱われる。
 

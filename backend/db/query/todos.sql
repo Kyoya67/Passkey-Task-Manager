@@ -6,7 +6,7 @@ INSERT INTO todos (
     (SELECT COALESCE(MAX(position), 0) + 1 FROM todos
      WHERE user_id = sqlc.arg(owner_id)::uuid AND status = sqlc.arg(status))
 )
-RETURNING id, title, created_at, updated_at, user_id, status, position;
+RETURNING id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on;
 
 -- name: ListTodos :many
 SELECT
@@ -16,7 +16,9 @@ SELECT
     updated_at,
     user_id,
     status,
-    position
+    position,
+    goal_id,
+    completed_on
 FROM todos
 WHERE user_id = sqlc.arg(owner_id)::uuid
   AND title ILIKE '%' || sqlc.arg(title)::text || '%'
@@ -36,7 +38,7 @@ SET
     status = COALESCE(NULLIF(sqlc.arg(status)::text, ''), target.status),
     updated_at = NOW()
 WHERE target.id = sqlc.arg(todo_id) AND target.user_id = sqlc.arg(owner_id)::uuid
-RETURNING target.id, target.title, target.created_at, target.updated_at, target.user_id, target.status, target.position;
+RETURNING target.id, target.title, target.created_at, target.updated_at, target.user_id, target.status, target.position, target.goal_id, target.completed_on;
 
 -- name: DeleteTodo :one
 DELETE FROM todos
