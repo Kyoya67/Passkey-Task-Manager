@@ -148,6 +148,22 @@ func (h *Handler) DeleteTodo(c echo.Context, id openapi.TodoID) error {
 	return c.NoContent(http.StatusNoContent)
 }
 
+// RecordCompletedTodos is wired through the generated API contract. The
+// transaction-backed implementation is added with the completion service.
+func (h *Handler) RecordCompletedTodos(c echo.Context) error {
+	return c.NoContent(http.StatusNotImplemented)
+}
+
+// UpdateTodoCompletion is wired through the generated API contract. The
+// period validation and update implementation is added with the completion service.
+func (h *Handler) UpdateTodoCompletion(c echo.Context, id openapi.TodoID) error {
+	return c.NoContent(http.StatusNotImplemented)
+}
+
+func (h *Handler) GetCalendar(c echo.Context, params openapi.GetCalendarParams) error {
+	return c.NoContent(http.StatusNotImplemented)
+}
+
 func toTodo(todo sqlc.Todo) openapi.Todo {
 	return openapi.Todo{Id: todo.ID, Title: todo.Title, Status: openapi.TodoStatus(todo.Status), Position: todo.Position, CreatedAt: todo.CreatedAt.Time, UpdatedAt: todo.UpdatedAt.Time}
 }

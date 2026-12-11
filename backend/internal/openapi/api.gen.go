@@ -18,7 +18,26 @@ import (
 	protocol "github.com/go-webauthn/webauthn/protocol"
 	"github.com/labstack/echo/v4"
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for CalendarEventType.
+const (
+	GoalAchieved  CalendarEventType = "goal_achieved"
+	TodoCompleted CalendarEventType = "todo_completed"
+)
+
+// Valid indicates whether the value is a known member of the CalendarEventType enum.
+func (e CalendarEventType) Valid() bool {
+	switch e {
+	case GoalAchieved:
+		return true
+	case TodoCompleted:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for TodoStatus.
 const (
@@ -41,10 +60,67 @@ func (e TodoStatus) Valid() bool {
 	}
 }
 
+// AchievementRequest defines model for AchievementRequest.
+type AchievementRequest struct {
+	AchievedOn openapi_types.Date `json:"achievedOn"`
+}
+
 // BeginRegistrationRequest defines model for BeginRegistrationRequest.
 type BeginRegistrationRequest struct {
 	// Name WebAuthn登録時に認証器へ渡すユーザー名・表示名
 	Name string `json:"name"`
+}
+
+// CalendarEvent defines model for CalendarEvent.
+type CalendarEvent struct {
+	Date   openapi_types.Date `json:"date"`
+	GoalId int64              `json:"goalId"`
+	Title  string             `json:"title"`
+	Type   CalendarEventType  `json:"type"`
+}
+
+// CalendarEventType defines model for CalendarEvent.Type.
+type CalendarEventType string
+
+// CalendarGoal defines model for CalendarGoal.
+type CalendarGoal struct {
+	Color     string             `json:"color"`
+	DueDate   openapi_types.Date `json:"dueDate"`
+	GoalId    int64              `json:"goalId"`
+	Name      string             `json:"name"`
+	StartDate openapi_types.Date `json:"startDate"`
+}
+
+// CalendarResponse defines model for CalendarResponse.
+type CalendarResponse struct {
+	Events []CalendarEvent `json:"events"`
+	Goals  []CalendarGoal  `json:"goals"`
+	Month  string          `json:"month"`
+}
+
+// Goal defines model for Goal.
+type Goal struct {
+	AchievedOn *openapi_types.Date `json:"achievedOn,omitempty"`
+	Color      string              `json:"color"`
+	CreatedAt  time.Time           `json:"createdAt"`
+	DueDate    openapi_types.Date  `json:"dueDate"`
+	Id         int64               `json:"id"`
+	Name       string              `json:"name"`
+	StartDate  openapi_types.Date  `json:"startDate"`
+	UpdatedAt  time.Time           `json:"updatedAt"`
+}
+
+// GoalListResponse defines model for GoalListResponse.
+type GoalListResponse struct {
+	Goals []Goal `json:"goals"`
+}
+
+// GoalRequest defines model for GoalRequest.
+type GoalRequest struct {
+	Color     string             `json:"color"`
+	DueDate   openapi_types.Date `json:"dueDate"`
+	Name      string             `json:"name"`
+	StartDate openapi_types.Date `json:"startDate"`
 }
 
 // HealthResponse defines model for HealthResponse.
@@ -70,6 +146,12 @@ type LoginRequest struct {
 type MoveTodoRequest struct {
 	// BeforeId 移動先の直後にある同じ状態のタスクのID。省略時は状態内の末尾へ移動する
 	BeforeId *int64 `json:"beforeId,omitempty"`
+}
+
+// RecordCompletedTodosResponse defines model for RecordCompletedTodosResponse.
+type RecordCompletedTodosResponse struct {
+	RecordedCount int32              `json:"recordedCount"`
+	RecordedOn    openapi_types.Date `json:"recordedOn"`
 }
 
 // RegistrationOptions defines model for RegistrationOptions.
@@ -104,6 +186,12 @@ type Todo struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+// TodoCompletionRequest defines model for TodoCompletionRequest.
+type TodoCompletionRequest struct {
+	CompletedOn openapi_types.Date `json:"completedOn"`
+	Title       string             `json:"title"`
+}
+
 // TodoListResponse defines model for TodoListResponse.
 type TodoListResponse struct {
 	Todos []Todo `json:"todos"`
@@ -129,6 +217,9 @@ type WebAuthnCreationOptions = protocol.CredentialCreation
 // WebAuthnCredential defines model for WebAuthnCredential.
 type WebAuthnCredential = protocol.CredentialCreationResponse
 
+// GoalID defines model for GoalID.
+type GoalID = int64
+
 // LimitQuery defines model for LimitQuery.
 type LimitQuery = int32
 
@@ -140,6 +231,12 @@ type TitleQuery = string
 
 // TodoID defines model for TodoID.
 type TodoID = int64
+
+// GetCalendarParams defines parameters for GetCalendar.
+type GetCalendarParams struct {
+	// Month 表示する月。YYYY-MM形式
+	Month string `form:"month" json:"month"`
+}
 
 // ListTodosParams defines parameters for ListTodos.
 type ListTodosParams struct {
@@ -162,11 +259,23 @@ type BeginRegistrationJSONRequestBody = BeginRegistrationRequest
 // FinishRegistrationJSONRequestBody defines body for FinishRegistration for application/json ContentType.
 type FinishRegistrationJSONRequestBody = RegistrationRequest
 
+// CreateGoalJSONRequestBody defines body for CreateGoal for application/json ContentType.
+type CreateGoalJSONRequestBody = GoalRequest
+
+// UpdateGoalJSONRequestBody defines body for UpdateGoal for application/json ContentType.
+type UpdateGoalJSONRequestBody = GoalRequest
+
+// UpdateGoalAchievementJSONRequestBody defines body for UpdateGoalAchievement for application/json ContentType.
+type UpdateGoalAchievementJSONRequestBody = AchievementRequest
+
 // CreateTodoJSONRequestBody defines body for CreateTodo for application/json ContentType.
 type CreateTodoJSONRequestBody = TodoRequest
 
 // UpdateTodoJSONRequestBody defines body for UpdateTodo for application/json ContentType.
 type UpdateTodoJSONRequestBody = TodoRequest
+
+// UpdateTodoCompletionJSONRequestBody defines body for UpdateTodoCompletion for application/json ContentType.
+type UpdateTodoCompletionJSONRequestBody = TodoCompletionRequest
 
 // MoveTodoJSONRequestBody defines body for MoveTodo for application/json ContentType.
 type MoveTodoJSONRequestBody = MoveTodoRequest
@@ -188,6 +297,24 @@ type ServerInterface interface {
 	// FinishRegistration パスキー登録を完了
 	// (POST /auth/registration/finish)
 	FinishRegistration(ctx echo.Context) error
+	// GetCalendar 月別活動カレンダーを取得
+	// (GET /calendar)
+	GetCalendar(ctx echo.Context, params GetCalendarParams) error
+	// ListGoals 目標一覧を取得
+	// (GET /goals)
+	ListGoals(ctx echo.Context) error
+	// CreateGoal 目標を作成
+	// (POST /goals)
+	CreateGoal(ctx echo.Context) error
+	// DeleteGoal 目標を削除
+	// (DELETE /goals/{id})
+	DeleteGoal(ctx echo.Context, id GoalID) error
+	// UpdateGoal 目標を編集
+	// (PUT /goals/{id})
+	UpdateGoal(ctx echo.Context, id GoalID) error
+	// UpdateGoalAchievement 目標達成日を設定・変更
+	// (PUT /goals/{id}/achievement)
+	UpdateGoalAchievement(ctx echo.Context, id GoalID) error
 	// GetHealth ヘルスチェック
 	// (GET /health)
 	GetHealth(ctx echo.Context) error
@@ -197,12 +324,18 @@ type ServerInterface interface {
 	// CreateTodo タスクを作成
 	// (POST /todos)
 	CreateTodo(ctx echo.Context) error
+	// RecordCompletedTodos 完了タスクを一括記録
+	// (POST /todos/complete)
+	RecordCompletedTodos(ctx echo.Context) error
 	// DeleteTodo タスクを削除
 	// (DELETE /todos/{id})
 	DeleteTodo(ctx echo.Context, id TodoID) error
 	// UpdateTodo タスクのタイトル・状態を更新
 	// (PUT /todos/{id})
 	UpdateTodo(ctx echo.Context, id TodoID) error
+	// UpdateTodoCompletion 記録済みタスクを編集
+	// (PUT /todos/{id}/completion)
+	UpdateTodoCompletion(ctx echo.Context, id TodoID) error
 	// MoveTodo 同じ状態のタスクを並べ替える
 	// (PUT /todos/{id}/position)
 	MoveTodo(ctx echo.Context, id TodoID) error
@@ -258,6 +391,90 @@ func (w *ServerInterfaceWrapper) FinishRegistration(ctx echo.Context) error {
 	return err
 }
 
+// GetCalendar converts echo context to params.
+func (w *ServerInterfaceWrapper) GetCalendar(ctx echo.Context) error {
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCalendarParams
+	// ------------- Required query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "month", ctx.QueryParams(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter month: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetCalendar(ctx, params)
+	return err
+}
+
+// ListGoals converts echo context to params.
+func (w *ServerInterfaceWrapper) ListGoals(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.ListGoals(ctx)
+	return err
+}
+
+// CreateGoal converts echo context to params.
+func (w *ServerInterfaceWrapper) CreateGoal(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.CreateGoal(ctx)
+	return err
+}
+
+// DeleteGoal converts echo context to params.
+func (w *ServerInterfaceWrapper) DeleteGoal(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "id" -------------
+	var id GoalID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter id: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.DeleteGoal(ctx, id)
+	return err
+}
+
+// UpdateGoal converts echo context to params.
+func (w *ServerInterfaceWrapper) UpdateGoal(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "id" -------------
+	var id GoalID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter id: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.UpdateGoal(ctx, id)
+	return err
+}
+
+// UpdateGoalAchievement converts echo context to params.
+func (w *ServerInterfaceWrapper) UpdateGoalAchievement(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "id" -------------
+	var id GoalID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter id: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.UpdateGoalAchievement(ctx, id)
+	return err
+}
+
 // GetHealth converts echo context to params.
 func (w *ServerInterfaceWrapper) GetHealth(ctx echo.Context) error {
 	var err error
@@ -308,6 +525,15 @@ func (w *ServerInterfaceWrapper) CreateTodo(ctx echo.Context) error {
 	return err
 }
 
+// RecordCompletedTodos converts echo context to params.
+func (w *ServerInterfaceWrapper) RecordCompletedTodos(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.RecordCompletedTodos(ctx)
+	return err
+}
+
 // DeleteTodo converts echo context to params.
 func (w *ServerInterfaceWrapper) DeleteTodo(ctx echo.Context) error {
 	var err error
@@ -337,6 +563,22 @@ func (w *ServerInterfaceWrapper) UpdateTodo(ctx echo.Context) error {
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.UpdateTodo(ctx, id)
+	return err
+}
+
+// UpdateTodoCompletion converts echo context to params.
+func (w *ServerInterfaceWrapper) UpdateTodoCompletion(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "id" -------------
+	var id TodoID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", ctx.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter id: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.UpdateTodoCompletion(ctx, id)
 	return err
 }
 
@@ -414,6 +656,14 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	router.DELETE(options.BaseURL+"/todos/:id", wrapper.DeleteTodo, options.OperationMiddlewares["deleteTodo"]...)
 	router.PUT(options.BaseURL+"/todos/:id", wrapper.UpdateTodo, options.OperationMiddlewares["updateTodo"]...)
 	router.PUT(options.BaseURL+"/todos/:id/position", wrapper.MoveTodo, options.OperationMiddlewares["moveTodo"]...)
+	router.GET(options.BaseURL+"/goals", wrapper.ListGoals, options.OperationMiddlewares["listGoals"]...)
+	router.POST(options.BaseURL+"/goals", wrapper.CreateGoal, options.OperationMiddlewares["createGoal"]...)
+	router.DELETE(options.BaseURL+"/goals/:id", wrapper.DeleteGoal, options.OperationMiddlewares["deleteGoal"]...)
+	router.PUT(options.BaseURL+"/goals/:id", wrapper.UpdateGoal, options.OperationMiddlewares["updateGoal"]...)
+	router.PUT(options.BaseURL+"/goals/:id/achievement", wrapper.UpdateGoalAchievement, options.OperationMiddlewares["updateGoalAchievement"]...)
+	router.POST(options.BaseURL+"/todos/complete", wrapper.RecordCompletedTodos, options.OperationMiddlewares["recordCompletedTodos"]...)
+	router.PUT(options.BaseURL+"/todos/:id/completion", wrapper.UpdateTodoCompletion, options.OperationMiddlewares["updateTodoCompletion"]...)
+	router.GET(options.BaseURL+"/calendar", wrapper.GetCalendar, options.OperationMiddlewares["getCalendar"]...)
 
 }
 
@@ -422,62 +672,76 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"1k5wMeu0ck6L6Ezay+zG5OTVyf8PAAD//w==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
