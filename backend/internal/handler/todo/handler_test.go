@@ -89,6 +89,31 @@ func TestHandlerGetHealth(t *testing.T) {
 	}
 }
 
+func TestHandlerCompletionEndpoints(t *testing.T) {
+	h := NewHandler(&fakeService{
+		recordCompletedFn: func(_ context.Context, id [16]byte, d time.Time) (int64, error) {
+			if id != testUserID || d.IsZero() {
+				t.Fatal("record arguments")
+			}
+			return 2, nil
+		},
+		updateCompletionFn: func(_ context.Context, id [16]byte, todoID int64, title string, d time.Time) (sqlc.Todo, error) {
+			if id != testUserID || todoID != 3 || title != "updated" || d.IsZero() {
+				t.Fatal("completion arguments")
+			}
+			return sqlc.Todo{ID: todoID, Title: title}, nil
+		},
+	})
+	c, w := newHandlerContext(http.MethodPost, "/todos/complete", "")
+	if err := h.RecordCompletedTodos(c); err != nil || w.Code != http.StatusOK {
+		t.Fatalf("record err=%v status=%d", err, w.Code)
+	}
+	c, w = newHandlerContext(http.MethodPut, "/todos/3/completion", `{"title":"updated","completedOn":"2026-12-11"}`)
+	if err := h.UpdateTodoCompletion(c, 3); err != nil || w.Code != http.StatusOK {
+		t.Fatalf("update err=%v status=%d", err, w.Code)
+	}
+}
+
 func TestHandlerRejectsMissingAuthenticatedUser(t *testing.T) {
 	handler := NewHandler(&fakeService{})
 	for _, tc := range []struct {
