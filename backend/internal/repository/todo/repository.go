@@ -106,8 +106,9 @@ func (r *Repository) Create(
 	ctx context.Context,
 	userID [16]byte,
 	title, status string,
+	goalID int64,
 ) (sqlc.Todo, error) {
-	return r.queries.CreateTodo(ctx, sqlc.CreateTodoParams{Title: title, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, Status: status})
+	return r.queries.CreateTodo(ctx, sqlc.CreateTodoParams{Title: title, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, Status: status, GoalID: goalID})
 }
 
 func (r *Repository) List(ctx context.Context, userID [16]byte, title string, limit, offset int32) ([]sqlc.Todo, error) {

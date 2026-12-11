@@ -1,10 +1,11 @@
 -- name: CreateTodo :one
 INSERT INTO todos (
-    title, user_id, status, position
+    title, user_id, status, position, goal_id
 ) VALUES (
     sqlc.arg(title), sqlc.arg(owner_id)::uuid, sqlc.arg(status),
     (SELECT COALESCE(MAX(position), 0) + 1 FROM todos
-     WHERE user_id = sqlc.arg(owner_id)::uuid AND status = sqlc.arg(status))
+     WHERE user_id = sqlc.arg(owner_id)::uuid AND status = sqlc.arg(status)),
+    NULLIF(sqlc.arg(goal_id)::bigint, 0)
 )
 RETURNING id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on;
 

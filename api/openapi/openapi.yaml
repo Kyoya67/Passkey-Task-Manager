@@ -644,12 +644,18 @@ components:
       type: object
       required:
         - title
+        - goalId
       properties:
         title:
           type: string
           minLength: 1
           description: タスクのタイトル
           example: 買い物をする
+        goalId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 所属する目標のID
         status:
           $ref: '#/components/schemas/TodoStatus'
 
@@ -697,6 +703,10 @@ components:
         updatedAt:
           type: string
           format: date-time
+        goalId:
+          type: integer
+          format: int64
+          nullable: true
 
     TodoListResponse:
       type: object

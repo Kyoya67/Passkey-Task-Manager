@@ -16,7 +16,7 @@ import (
 )
 
 type todoService interface {
-	Create(context.Context, [16]byte, string, string) (sqlc.Todo, error)
+	Create(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error)
 	List(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
 	Update(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
 	Delete(context.Context, [16]byte, int64) error
@@ -52,9 +52,12 @@ func (h *Handler) CreateTodo(c echo.Context) error {
 	if request.Status != nil && *request.Status == "" {
 		return c.NoContent(http.StatusBadRequest)
 	}
-	_, err := h.service.Create(c.Request().Context(), userID, request.Title, requestStatus(request.Status))
+	if request.GoalId < 1 {
+		return c.NoContent(http.StatusBadRequest)
+	}
+	_, err := h.service.Create(c.Request().Context(), userID, request.Title, requestStatus(request.Status), request.GoalId)
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) {
+		if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) || errors.Is(err, service.ErrInvalidGoal) {
 			return c.NoContent(http.StatusBadRequest)
 		}
 		return serviceUnavailable(c, "create")

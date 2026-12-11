@@ -53,7 +53,7 @@ func TestRepositoryIntegration(t *testing.T) {
 	}
 	title := "integration-test-" + time.Now().UTC().Format("20060102150405.000000000")
 
-	created, err := repository.Create(ctx, ownerA, title, StatusNotStarted)
+	created, err := repository.Create(ctx, ownerA, title, StatusNotStarted, 0)
 	if err != nil {
 		t.Fatalf("create todo: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestRepositoryIntegration(t *testing.T) {
 	if list[0].Status != StatusNotStarted {
 		t.Fatalf("listed status=%q", list[0].Status)
 	}
-	second, err := repository.Create(ctx, ownerA, title, StatusNotStarted)
+	second, err := repository.Create(ctx, ownerA, title, StatusNotStarted, 0)
 	if err != nil {
 		t.Fatalf("create second todo: %v", err)
 	}

@@ -72,7 +72,7 @@ func TestRepository(t *testing.T) {
 	}
 	repository := NewRepository(queries, nil)
 
-	created, err := repository.Create(context.Background(), testUserID, "create", StatusNotStarted)
+	created, err := repository.Create(context.Background(), testUserID, "create", StatusNotStarted, 1)
 	if err != nil || created.Title != "create" {
 		t.Fatalf("created=%+v err=%v", created, err)
 	}
@@ -89,7 +89,7 @@ func TestRepository(t *testing.T) {
 	}
 
 	queries.createFn = func(context.Context, sqlc.CreateTodoParams) (sqlc.Todo, error) { return sqlc.Todo{}, wantErr }
-	if _, err := repository.Create(context.Background(), testUserID, "error", StatusNotStarted); !errors.Is(err, wantErr) {
+	if _, err := repository.Create(context.Background(), testUserID, "error", StatusNotStarted, 1); !errors.Is(err, wantErr) {
 		t.Fatalf("create err=%v", err)
 	}
 }

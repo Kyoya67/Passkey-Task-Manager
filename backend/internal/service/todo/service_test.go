@@ -12,7 +12,7 @@ import (
 )
 
 type fakeRepository struct {
-	createFn           func(context.Context, [16]byte, string, string) (sqlc.Todo, error)
+	createFn           func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error)
 	listFn             func(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
 	updateFn           func(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
 	deleteFn           func(context.Context, [16]byte, int64) error
@@ -21,8 +21,8 @@ type fakeRepository struct {
 	updateCompletionFn func(context.Context, [16]byte, int64, string, time.Time) (sqlc.Todo, error)
 }
 
-func (f *fakeRepository) Create(ctx context.Context, userID [16]byte, title, status string) (sqlc.Todo, error) {
-	return f.createFn(ctx, userID, title, status)
+func (f *fakeRepository) Create(ctx context.Context, userID [16]byte, title, status string, goalID int64) (sqlc.Todo, error) {
+	return f.createFn(ctx, userID, title, status, goalID)
 }
 
 func (f *fakeRepository) List(ctx context.Context, userID [16]byte, title string, limit, offset int32) ([]sqlc.Todo, error) {
@@ -75,22 +75,22 @@ func TestServiceMove(t *testing.T) {
 
 func TestServiceCreate(t *testing.T) {
 	t.Run("rejects invalid status", func(t *testing.T) {
-		repository := &fakeRepository{createFn: func(context.Context, [16]byte, string, string) (sqlc.Todo, error) {
+		repository := &fakeRepository{createFn: func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error) {
 			t.Fatal("repository should not be called")
 			return sqlc.Todo{}, nil
 		}}
-		if _, err := NewService(repository).Create(context.Background(), testUserID, "todo", "invalid"); !errors.Is(err, ErrInvalidStatus) {
+		if _, err := NewService(repository).Create(context.Background(), testUserID, "todo", "invalid", 1); !errors.Is(err, ErrInvalidStatus) {
 			t.Fatalf("err=%v", err)
 		}
 	})
 	t.Run("rejects blank title", func(t *testing.T) {
 		called := false
-		repository := &fakeRepository{createFn: func(context.Context, [16]byte, string, string) (sqlc.Todo, error) {
+		repository := &fakeRepository{createFn: func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error) {
 			called = true
 			return sqlc.Todo{}, nil
 		}}
 
-		_, err := NewService(repository).Create(context.Background(), testUserID, "   ", "")
+		_, err := NewService(repository).Create(context.Background(), testUserID, "   ", "", 1)
 		if !errors.Is(err, ErrInvalidTitle) || called {
 			t.Fatalf("err=%v called=%v", err, called)
 		}
@@ -98,7 +98,7 @@ func TestServiceCreate(t *testing.T) {
 
 	t.Run("passes title to repository", func(t *testing.T) {
 		var got string
-		repository := &fakeRepository{createFn: func(_ context.Context, userID [16]byte, title, status string) (sqlc.Todo, error) {
+		repository := &fakeRepository{createFn: func(_ context.Context, userID [16]byte, title, status string, goalID int64) (sqlc.Todo, error) {
 			if status != StatusNotStarted {
 				t.Fatalf("status=%q", status)
 			}
@@ -109,7 +109,7 @@ func TestServiceCreate(t *testing.T) {
 			return sqlc.Todo{}, nil
 		}}
 
-		if _, err := NewService(repository).Create(context.Background(), testUserID, "todo", ""); err != nil {
+		if _, err := NewService(repository).Create(context.Background(), testUserID, "todo", "", 1); err != nil {
 			t.Fatal(err)
 		}
 		if got != "todo" {

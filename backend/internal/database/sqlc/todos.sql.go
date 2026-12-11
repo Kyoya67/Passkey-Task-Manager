@@ -13,11 +13,12 @@ import (
 
 const createTodo = `-- name: CreateTodo :one
 INSERT INTO todos (
-    title, user_id, status, position
+    title, user_id, status, position, goal_id
 ) VALUES (
     $1, $2::uuid, $3,
     (SELECT COALESCE(MAX(position), 0) + 1 FROM todos
-     WHERE user_id = $2::uuid AND status = $3)
+     WHERE user_id = $2::uuid AND status = $3),
+    NULLIF($4::bigint, 0)
 )
 RETURNING id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on
 `
@@ -26,10 +27,16 @@ type CreateTodoParams struct {
 	Title   string      `json:"title"`
 	OwnerID pgtype.UUID `json:"owner_id"`
 	Status  string      `json:"status"`
+	GoalID  int64       `json:"goal_id"`
 }
 
 func (q *Queries) CreateTodo(ctx context.Context, arg CreateTodoParams) (Todo, error) {
-	row := q.db.QueryRow(ctx, createTodo, arg.Title, arg.OwnerID, arg.Status)
+	row := q.db.QueryRow(ctx, createTodo,
+		arg.Title,
+		arg.OwnerID,
+		arg.Status,
+		arg.GoalID,
+	)
 	var i Todo
 	err := row.Scan(
 		&i.ID,
