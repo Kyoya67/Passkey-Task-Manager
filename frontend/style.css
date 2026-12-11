@@ -317,6 +317,10 @@ input:focus {
   background: #e2eee8;
   color: #245548;
 }
+.danger {
+  background: #c34e4e;
+  color: #fff;
+}
 .logout-button {
   flex-shrink: 0;
   border: 1px solid #0f5548;
@@ -607,6 +611,73 @@ form input {
 :root[data-theme='dark'] h1 span {
   color: #73cbb0;
 }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #193a3066;
+  backdrop-filter: blur(8px);
+}
+
+.edit-modal {
+  display: grid;
+  width: min(520px, 100%);
+  gap: 14px;
+  padding: 24px;
+  background: #eff9fb;
+}
+
+.edit-modal label {
+  display: grid;
+  gap: 6px;
+  color: #35524a;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.edit-modal input {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #dae8e9;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.edit-modal input[type='color'] {
+  width: 72px;
+  padding: 4px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+:root[data-theme='dark'] .edit-modal {
+  background: #1b2d26;
+}
+
+:root[data-theme='dark'] .edit-modal label {
+  color: #d4efe3;
+}
+
+:root[data-theme='dark'] .edit-modal input {
+  border-color: #4b6256;
+  background: #17221e;
+  color: #e9f0eb;
+}
+
+:root[data-theme='dark'] .danger {
+  background: #d96b6b;
+  color: #211414;
+}
+
 @media (max-width: 680px) {
   .shell {
     padding-top: 32px;

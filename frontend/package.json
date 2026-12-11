@@ -7,8 +7,7 @@
     "preview": "vite preview",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test app.test.js",
-    "test:react": "vitest run src"
+    "test": "vitest run src"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.4.1",
@@ -18,6 +17,7 @@
     "vitest": "^3.1.2"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "^14.2.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   }
