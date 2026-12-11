@@ -135,6 +135,8 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 `service_test.go`では、Fake Repositoryを差し替え、認証済みユーザーIDの引き渡し、タイトルと状態の入力検証、ページネーションのデフォルト値・上限値・不正値、Repositoryエラーの伝播、`pgx.ErrNoRows`から`ErrNotFound`への変換をテストしている。
 
+完了記録と記録日変更では、ユーザーID・タスクID・タイトル・日付の引き渡し、更新件数と戻り値、`pgx.ErrNoRows`から`ErrNotFound`への変換を確認する。
+
 | ファイル | 関数 | カバレッジ |
 |---|---|---:|
 | service.go | NewService | 100.0% |
@@ -144,6 +146,50 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 |  | Update | 100.0% |
 |  | Delete | 75.0% |
 |  | Move | 83.3% |
+|  | RecordCompleted | 100.0% |
+|  | UpdateCompletion | 75.0% |
+
+## internal/service/goal
+
+`service_test.go`では、Fake Repositoryを差し替え、目標名・色・期間の入力検証、目標期間の前後関係、カレンダー月の解析と月末計算、RepositoryへのユーザーID・期間の受け渡し、`pgx.ErrNoRows`から`ErrNotFound`への変換を検証している。目標達成日を保存する処理は仕様から削除されているため、テスト対象にも含めない。
+
+| ファイル | 関数 | カバレッジ |
+|---|---|---:|
+| service.go | NewService | 100.0% |
+|  | Calendar | 100.0% |
+|  | validateInput | 100.0% |
+|  | Create | 66.7% |
+|  | List | 0.0% |
+|  | Update | 50.0% |
+|  | Delete | 75.0% |
+
+## internal/handler/goal
+
+`handler_test.go`では、Fake Serviceを差し替え、認証済みユーザーIDとGoal作成入力の受け渡し、作成成功時の201、Calendarの内部エラー503を確認する。達成APIは仕様から削除されているため、テスト対象に含めない。
+
+| ファイル | 関数 | カバレッジ |
+|---|---|---:|
+| handler.go | NewHandler | 100.0% |
+|  | CreateGoal | 70.0% |
+|  | GetCalendar | 42.9% |
+|  | date | 100.0% |
+|  | toGoal | 100.0% |
+
+## internal/repository/goal
+
+`repository_test.go`では、sqlcクエリFakeを差し替え、Goal CRUDとCalendarの引数変換、`pgtype.UUID`・`pgtype.Date`への変換、戻り値とDBエラーの伝播を確認する。
+
+| ファイル | 関数 | カバレッジ |
+|---|---|---:|
+| repository.go | Calendar | 88.9% |
+|  | NewRepository | 100.0% |
+|  | owner | 100.0% |
+|  | dbDate | 100.0% |
+|  | Create | 100.0% |
+|  | List | 100.0% |
+|  | Get | 100.0% |
+|  | Update | 100.0% |
+|  | Delete | 100.0% |
 
 ## internal/repository/todo
 
@@ -184,7 +230,7 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 | internal/router | 100.0% |
 | internal/service/auth | 89.5% |
 | internal/service/todo | 94.4% |
-| **全パッケージ合計** | **56.8%** |
+| **全パッケージ合計** | **48.4%** |
 
 PostgreSQL・Redis統合テストをこの変更では実行していないため、統合テスト単独のカバレッジは未計測。
 
