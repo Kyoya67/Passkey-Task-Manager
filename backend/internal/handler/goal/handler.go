@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -16,10 +16,10 @@ import (
 )
 
 type goalService interface {
-	Create(context.Context, [16]byte, string, string, pgtype.Date, pgtype.Date) (sqlc.Goal, error)
+	Create(context.Context, [16]byte, string, string, time.Time, time.Time) (sqlc.Goal, error)
 	List(context.Context, [16]byte) ([]sqlc.Goal, error)
-	Update(context.Context, [16]byte, int64, string, string, pgtype.Date, pgtype.Date) (sqlc.Goal, error)
-	Achieve(context.Context, [16]byte, int64, pgtype.Date) (sqlc.Goal, error)
+	Update(context.Context, [16]byte, int64, string, string, time.Time, time.Time) (sqlc.Goal, error)
+	Achieve(context.Context, [16]byte, int64, time.Time) (sqlc.Goal, error)
 	Delete(context.Context, [16]byte, int64) error
 }
 
@@ -102,9 +102,7 @@ func (h *Handler) DeleteGoal(c echo.Context, id openapi.GoalID) error {
 	return c.NoContent(http.StatusNoContent)
 }
 
-func date(value openapi_types.Date) pgtype.Date {
-	return pgtype.Date{Time: value.Time, Valid: !value.IsZero()}
-}
+func date(value openapi_types.Date) time.Time { return value.Time }
 
 func toGoal(item sqlc.Goal) openapi.Goal {
 	result := openapi.Goal{Id: item.ID, Name: item.Name, Color: item.Color, StartDate: openapi_types.Date{Time: item.StartDate.Time}, DueDate: openapi_types.Date{Time: item.DueDate.Time}, CreatedAt: item.CreatedAt.Time, UpdatedAt: item.UpdatedAt.Time}

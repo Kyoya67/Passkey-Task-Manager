@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	sqlc "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/database/sqlc"
 )
@@ -21,11 +20,11 @@ var (
 )
 
 type Repository interface {
-	Create(context.Context, [16]byte, string, string, pgtype.Date, pgtype.Date) (sqlc.Goal, error)
+	Create(context.Context, [16]byte, string, string, time.Time, time.Time) (sqlc.Goal, error)
 	List(context.Context, [16]byte) ([]sqlc.Goal, error)
 	Get(context.Context, [16]byte, int64) (sqlc.Goal, error)
-	Update(context.Context, [16]byte, int64, string, string, pgtype.Date, pgtype.Date) (sqlc.Goal, error)
-	UpdateAchievement(context.Context, [16]byte, int64, pgtype.Date) (sqlc.Goal, error)
+	Update(context.Context, [16]byte, int64, string, string, time.Time, time.Time) (sqlc.Goal, error)
+	UpdateAchievement(context.Context, [16]byte, int64, time.Time) (sqlc.Goal, error)
 	Delete(context.Context, [16]byte, int64) error
 }
 
@@ -33,24 +32,24 @@ type Service struct{ repository Repository }
 
 func NewService(repository Repository) *Service { return &Service{repository: repository} }
 
-func validateInput(name, color string, startDate, dueDate pgtype.Date) error {
+func validateInput(name, color string, startDate, dueDate time.Time) error {
 	if strings.TrimSpace(name) == "" {
 		return ErrInvalidName
 	}
 	if strings.TrimSpace(color) == "" {
 		return ErrInvalidColor
 	}
-	if !startDate.Valid || !dueDate.Valid || startDate.Time.After(dueDate.Time) {
+	if startDate.IsZero() || dueDate.IsZero() || startDate.After(dueDate) {
 		return ErrInvalidPeriod
 	}
 	return nil
 }
 
-func within(date pgtype.Date, goal sqlc.Goal) bool {
-	return date.Valid && !date.Time.Before(goal.StartDate.Time) && !date.Time.After(goal.DueDate.Time)
+func within(date time.Time, goal sqlc.Goal) bool {
+	return !date.IsZero() && !date.Before(goal.StartDate.Time) && !date.After(goal.DueDate.Time)
 }
 
-func (s *Service) Create(ctx context.Context, userID [16]byte, name, color string, startDate, dueDate pgtype.Date) (sqlc.Goal, error) {
+func (s *Service) Create(ctx context.Context, userID [16]byte, name, color string, startDate, dueDate time.Time) (sqlc.Goal, error) {
 	if err := validateInput(name, color, startDate, dueDate); err != nil {
 		return sqlc.Goal{}, err
 	}
@@ -61,7 +60,7 @@ func (s *Service) List(ctx context.Context, userID [16]byte) ([]sqlc.Goal, error
 	return s.repository.List(ctx, userID)
 }
 
-func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, name, color string, startDate, dueDate pgtype.Date) (sqlc.Goal, error) {
+func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, name, color string, startDate, dueDate time.Time) (sqlc.Goal, error) {
 	if err := validateInput(name, color, startDate, dueDate); err != nil {
 		return sqlc.Goal{}, err
 	}
@@ -72,13 +71,13 @@ func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, name, c
 	if err != nil {
 		return sqlc.Goal{}, err
 	}
-	if goal.AchievedOn.Valid && (goal.AchievedOn.Time.Before(startDate.Time) || goal.AchievedOn.Time.After(dueDate.Time)) {
+	if goal.AchievedOn.Valid && (goal.AchievedOn.Time.Before(startDate) || goal.AchievedOn.Time.After(dueDate)) {
 		return sqlc.Goal{}, ErrDateOutsidePeriod
 	}
 	return s.repository.Update(ctx, userID, id, name, color, startDate, dueDate)
 }
 
-func (s *Service) Achieve(ctx context.Context, userID [16]byte, id int64, achievedOn pgtype.Date) (sqlc.Goal, error) {
+func (s *Service) Achieve(ctx context.Context, userID [16]byte, id int64, achievedOn time.Time) (sqlc.Goal, error) {
 	goal, err := s.repository.Get(ctx, userID, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sqlc.Goal{}, ErrNotFound
@@ -99,5 +98,3 @@ func (s *Service) Delete(ctx context.Context, userID [16]byte, id int64) error {
 	}
 	return err
 }
-
-func Date(t time.Time) pgtype.Date { return pgtype.Date{Time: t, Valid: true} }
