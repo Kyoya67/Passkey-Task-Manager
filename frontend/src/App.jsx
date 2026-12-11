@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
+import Modal from './components/Modal';
+import GoalChip from './components/GoalChip';
+import TodoCard from './components/TodoCard';
+import CalendarPanel from './components/CalendarPanel';
+import GoalPanel from './components/GoalPanel';
 
 const API_URL = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
   ? 'http://localhost:8080'
@@ -363,8 +368,8 @@ function App() {
   return (
     <main className="shell">
       {editor?.type === 'goal' && (
-        <div className="modal-backdrop" role="presentation">
-          <form className="edit-modal panel" onSubmit={saveEditor}>
+        <Modal onClose={() => setEditor(null)}>
+          <form onSubmit={saveEditor}>
             <div className="list-header">
               <div>
                 <p className="eyebrow">EDIT GOAL</p>
@@ -435,11 +440,11 @@ function App() {
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
       {editor?.type === 'todo' && (
-        <div className="modal-backdrop" role="presentation">
-          <form className="edit-modal panel" onSubmit={saveTodoEditor}>
+        <Modal onClose={() => setEditor(null)}>
+          <form onSubmit={saveTodoEditor}>
             <div className="list-header">
               <div>
                 <p className="eyebrow">EDIT TASK</p>
@@ -487,11 +492,11 @@ function App() {
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
       {editor?.type === 'completion' && (
-        <div className="modal-backdrop" role="presentation">
-          <form className="edit-modal panel" onSubmit={saveCompletionEditor}>
+        <Modal onClose={() => setEditor(null)}>
+          <form onSubmit={saveCompletionEditor}>
             <div className="list-header">
               <div>
                 <p className="eyebrow">EDIT COMPLETION</p>
@@ -536,11 +541,11 @@ function App() {
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
       {editor && ['delete-goal', 'delete-todo'].includes(editor.type) && (
-        <div className="modal-backdrop" role="presentation">
-          <section className="edit-modal panel" role="alertdialog" aria-modal="true">
+        <Modal alert>
+          <section>
             <p className="eyebrow">CONFIRM DELETE</p>
             <h2>削除しますか？</h2>
             <p>
@@ -556,7 +561,7 @@ function App() {
               </button>
             </div>
           </section>
-        </div>
+        </Modal>
       )}
       <header className="hero">
         <div className="hero-top">
@@ -595,6 +600,16 @@ function App() {
           </button>
         </form>
       </section>
+      <GoalPanel
+        form={goalForm}
+        onFormChange={setGoalForm}
+        onSubmit={createGoal}
+        goals={goals}
+        onSelect={(selectedGoal) => setGoalId(String(selectedGoal.id))}
+        onEdit={editGoal}
+        onDelete={deleteGoal}
+      />
+      {/*
       <section className="panel goal-panel">
         <p className="eyebrow">GOALS</p>
         <h2>目標を管理</h2>
@@ -629,25 +644,16 @@ function App() {
         </form>
         <div className="goal-list">
           {goals.map((goal) => (
-            <span key={goal.id}>
-              <button
-                className="goal-chip"
-                style={{ borderColor: goal.color }}
-                type="button"
-                onClick={() => setGoalId(String(goal.id))}
-              >
-                {goal.name}
-              </button>
-              <button type="button" className="button secondary" onClick={() => editGoal(goal)}>
-                編集
-              </button>
-              <button type="button" className="button secondary" onClick={() => deleteGoal(goal)}>
-                削除
-              </button>
-            </span>
+            <GoalChip
+              key={goal.id}
+              goal={goal}
+              onSelect={(selectedGoal) => setGoalId(String(selectedGoal.id))}
+              onEdit={editGoal}
+              onDelete={deleteGoal}
+            />
           ))}
         </div>
-      </section>
+      </section> */}
       <section className="panel list-panel">
         <div className="list-header">
           <div>
@@ -660,75 +666,37 @@ function App() {
         </div>
         <div id="todo-list" className="todo-list">
           {todos.map((todo) => (
-            <article
-              className="todo"
+            <TodoCard
               key={todo.id}
-              draggable
-              onDragStart={() => setDraggedTodo(todo)}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={() => {
-                if (draggedTodo && draggedTodo.id !== todo.id && draggedTodo.status === todo.status)
-                  reorderTodo(draggedTodo, todo.id);
+              todo={todo}
+              goalName={goals.find((goal) => goal.id === todo.goalId)?.name}
+              draggedTodo={draggedTodo}
+              onDragStart={setDraggedTodo}
+              onDrop={(targetTodo, sourceTodo) => {
+                if (
+                  sourceTodo &&
+                  sourceTodo.id !== targetTodo.id &&
+                  sourceTodo.status === targetTodo.status
+                )
+                  reorderTodo(sourceTodo, targetTodo.id);
               }}
-            >
-              <strong>{todo.title}</strong>
-              <small>{goals.find((goal) => goal.id === todo.goalId)?.name || '目標なし'}</small>
-              <div className="todo-actions">
-                <button type="button" className="button secondary" onClick={() => editTodo(todo)}>
-                  編集
-                </button>
-                <button type="button" className="button secondary" onClick={() => deleteTodo(todo)}>
-                  削除
-                </button>
-                {todo.status !== 'completed' && (
-                  <button
-                    type="button"
-                    className="button secondary"
-                    onClick={() =>
-                      updateTodo(todo, todo.status === 'not_started' ? 'in_progress' : 'completed')
-                    }
-                  >
-                    状態変更
-                  </button>
-                )}
-                {todo.completedOn && (
-                  <button
-                    type="button"
-                    className="button secondary"
-                    onClick={() => editCompletion(todo)}
-                  >
-                    記録を編集
-                  </button>
-                )}
-              </div>
-            </article>
+              onEdit={editTodo}
+              onDelete={deleteTodo}
+              onStatusChange={(currentTodo) =>
+                updateTodo(
+                  currentTodo,
+                  currentTodo.status === 'not_started' ? 'in_progress' : 'completed'
+                )
+              }
+              onCompletionEdit={editCompletion}
+            />
           ))}
         </div>
         <p id="message" role="status">
           {message}
         </p>
       </section>
-      <section className="panel calendar-panel">
-        <div className="list-header">
-          <div>
-            <p className="eyebrow">CALENDAR</p>
-            <h2>活動カレンダー</h2>
-          </div>
-          <input type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
-        </div>
-        <div className="calendar-events">
-          {calendar.events?.length ? (
-            calendar.events.map((event, index) => (
-              <div className="calendar-event" key={`${event.date}-${index}`}>
-                <time>{event.date}</time>
-                <span>{event.title}</span>
-              </div>
-            ))
-          ) : (
-            <p>この月の完了記録はありません。</p>
-          )}
-        </div>
-      </section>
+      <CalendarPanel month={month} onMonthChange={setMonth} events={calendar.events} />
     </main>
   );
 }
