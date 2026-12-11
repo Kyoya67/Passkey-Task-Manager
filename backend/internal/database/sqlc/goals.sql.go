@@ -14,7 +14,7 @@ import (
 const createGoal = `-- name: CreateGoal :one
 INSERT INTO goals (user_id, name, color, start_date, due_date)
 VALUES ($1::uuid, $2, $3, $4, $5)
-RETURNING id, user_id, name, color, start_date, due_date, achieved_on, created_at, updated_at
+RETURNING id, user_id, name, color, start_date, due_date, created_at, updated_at
 `
 
 type CreateGoalParams struct {
@@ -41,7 +41,6 @@ func (q *Queries) CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, e
 		&i.Color,
 		&i.StartDate,
 		&i.DueDate,
-		&i.AchievedOn,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -64,7 +63,7 @@ func (q *Queries) DeleteGoal(ctx context.Context, arg DeleteGoalParams) error {
 }
 
 const getGoal = `-- name: GetGoal :one
-SELECT id, user_id, name, color, start_date, due_date, achieved_on, created_at, updated_at
+SELECT id, user_id, name, color, start_date, due_date, created_at, updated_at
 FROM goals
 WHERE id = $1 AND user_id = $2::uuid
 `
@@ -84,7 +83,6 @@ func (q *Queries) GetGoal(ctx context.Context, arg GetGoalParams) (Goal, error) 
 		&i.Color,
 		&i.StartDate,
 		&i.DueDate,
-		&i.AchievedOn,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -119,46 +117,6 @@ func (q *Queries) HasOutOfPeriodCompletedTodos(ctx context.Context, arg HasOutOf
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const listCalendarGoalEvents = `-- name: ListCalendarGoalEvents :many
-SELECT achieved_on AS event_date, id AS goal_id, name AS title
-FROM goals
-WHERE user_id = $1::uuid
-  AND achieved_on BETWEEN $2::date AND $3::date
-ORDER BY achieved_on, id
-`
-
-type ListCalendarGoalEventsParams struct {
-	OwnerID    pgtype.UUID `json:"owner_id"`
-	MonthStart pgtype.Date `json:"month_start"`
-	MonthEnd   pgtype.Date `json:"month_end"`
-}
-
-type ListCalendarGoalEventsRow struct {
-	EventDate pgtype.Date `json:"event_date"`
-	GoalID    int64       `json:"goal_id"`
-	Title     string      `json:"title"`
-}
-
-func (q *Queries) ListCalendarGoalEvents(ctx context.Context, arg ListCalendarGoalEventsParams) ([]ListCalendarGoalEventsRow, error) {
-	rows, err := q.db.Query(ctx, listCalendarGoalEvents, arg.OwnerID, arg.MonthStart, arg.MonthEnd)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListCalendarGoalEventsRow{}
-	for rows.Next() {
-		var i ListCalendarGoalEventsRow
-		if err := rows.Scan(&i.EventDate, &i.GoalID, &i.Title); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listCalendarGoals = `-- name: ListCalendarGoals :many
@@ -294,7 +252,7 @@ func (q *Queries) ListGoalTodos(ctx context.Context, arg ListGoalTodosParams) ([
 }
 
 const listGoals = `-- name: ListGoals :many
-SELECT id, user_id, name, color, start_date, due_date, achieved_on, created_at, updated_at
+SELECT id, user_id, name, color, start_date, due_date, created_at, updated_at
 FROM goals
 WHERE user_id = $1::uuid
 ORDER BY start_date, due_date, id
@@ -316,7 +274,6 @@ func (q *Queries) ListGoals(ctx context.Context, ownerID pgtype.UUID) ([]Goal, e
 			&i.Color,
 			&i.StartDate,
 			&i.DueDate,
-			&i.AchievedOn,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -384,7 +341,7 @@ SET name = $1, color = $2,
     start_date = $3, due_date = $4,
     updated_at = NOW()
 WHERE id = $5 AND user_id = $6::uuid
-RETURNING id, user_id, name, color, start_date, due_date, achieved_on, created_at, updated_at
+RETURNING id, user_id, name, color, start_date, due_date, created_at, updated_at
 `
 
 type UpdateGoalParams struct {
@@ -413,37 +370,6 @@ func (q *Queries) UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, e
 		&i.Color,
 		&i.StartDate,
 		&i.DueDate,
-		&i.AchievedOn,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const updateGoalAchievement = `-- name: UpdateGoalAchievement :one
-UPDATE goals
-SET achieved_on = $1, updated_at = NOW()
-WHERE id = $2 AND user_id = $3::uuid
-RETURNING id, user_id, name, color, start_date, due_date, achieved_on, created_at, updated_at
-`
-
-type UpdateGoalAchievementParams struct {
-	AchievedOn pgtype.Date `json:"achieved_on"`
-	GoalID     int64       `json:"goal_id"`
-	OwnerID    pgtype.UUID `json:"owner_id"`
-}
-
-func (q *Queries) UpdateGoalAchievement(ctx context.Context, arg UpdateGoalAchievementParams) (Goal, error) {
-	row := q.db.QueryRow(ctx, updateGoalAchievement, arg.AchievedOn, arg.GoalID, arg.OwnerID)
-	var i Goal
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.Name,
-		&i.Color,
-		&i.StartDate,
-		&i.DueDate,
-		&i.AchievedOn,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

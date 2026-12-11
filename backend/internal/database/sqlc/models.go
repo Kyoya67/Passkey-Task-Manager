@@ -9,15 +9,14 @@ import (
 )
 
 type Goal struct {
-	ID         int64              `json:"id"`
-	UserID     pgtype.UUID        `json:"user_id"`
-	Name       string             `json:"name"`
-	Color      string             `json:"color"`
-	StartDate  pgtype.Date        `json:"start_date"`
-	DueDate    pgtype.Date        `json:"due_date"`
-	AchievedOn pgtype.Date        `json:"achieved_on"`
-	CreatedAt  pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
+	ID        int64              `json:"id"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	Name      string             `json:"name"`
+	Color     string             `json:"color"`
+	StartDate pgtype.Date        `json:"start_date"`
+	DueDate   pgtype.Date        `json:"due_date"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
 }
 
 type PasskeyCredential struct {

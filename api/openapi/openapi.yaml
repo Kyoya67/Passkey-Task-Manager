@@ -367,31 +367,6 @@ paths:
         '409': {description: タスクが紐づいているため削除できない}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
 
-  /goals/{id}/achievement:
-    parameters:
-      - $ref: '#/components/parameters/GoalID'
-    put:
-      tags: [goals]
-      security: [{todoSession: []}]
-      summary: 目標達成日を設定・変更
-      operationId: updateGoalAchievement
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/AchievementRequest'}
-      responses:
-        '200':
-          description: 目標達成日を更新した
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Goal'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {description: 目標の全タスクが完了していない}
-        '503': {$ref: '#/components/responses/ServiceUnavailable'}
-
   /todos/complete:
     post:
       tags: [todos]
@@ -762,12 +737,6 @@ components:
         goals:
           type: array
           items: {$ref: '#/components/schemas/Goal'}
-
-    AchievementRequest:
-      type: object
-      required: [achievedOn]
-      properties:
-        achievedOn: {type: string, format: date}
 
     TodoCompletionRequest:
       type: object

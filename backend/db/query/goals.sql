@@ -1,16 +1,16 @@
 -- name: CreateGoal :one
 INSERT INTO goals (user_id, name, color, start_date, due_date)
 VALUES (sqlc.arg(owner_id)::uuid, sqlc.arg(name), sqlc.arg(color), sqlc.arg(start_date), sqlc.arg(due_date))
-RETURNING id, user_id, name, color, start_date, due_date, achieved_on, created_at, updated_at;
+RETURNING id, user_id, name, color, start_date, due_date, created_at, updated_at;
 
 -- name: ListGoals :many
-SELECT id, user_id, name, color, start_date, due_date, achieved_on, created_at, updated_at
+SELECT id, user_id, name, color, start_date, due_date, created_at, updated_at
 FROM goals
 WHERE user_id = sqlc.arg(owner_id)::uuid
 ORDER BY start_date, due_date, id;
 
 -- name: GetGoal :one
-SELECT id, user_id, name, color, start_date, due_date, achieved_on, created_at, updated_at
+SELECT id, user_id, name, color, start_date, due_date, created_at, updated_at
 FROM goals
 WHERE id = sqlc.arg(goal_id) AND user_id = sqlc.arg(owner_id)::uuid;
 
@@ -20,13 +20,7 @@ SET name = sqlc.arg(name), color = sqlc.arg(color),
     start_date = sqlc.arg(start_date), due_date = sqlc.arg(due_date),
     updated_at = NOW()
 WHERE id = sqlc.arg(goal_id) AND user_id = sqlc.arg(owner_id)::uuid
-RETURNING id, user_id, name, color, start_date, due_date, achieved_on, created_at, updated_at;
-
--- name: UpdateGoalAchievement :one
-UPDATE goals
-SET achieved_on = sqlc.arg(achieved_on), updated_at = NOW()
-WHERE id = sqlc.arg(goal_id) AND user_id = sqlc.arg(owner_id)::uuid
-RETURNING id, user_id, name, color, start_date, due_date, achieved_on, created_at, updated_at;
+RETURNING id, user_id, name, color, start_date, due_date, created_at, updated_at;
 
 -- name: DeleteGoal :exec
 DELETE FROM goals
@@ -102,10 +96,3 @@ WHERE todo.user_id = sqlc.arg(owner_id)::uuid
   AND todo.completed_on BETWEEN sqlc.arg(month_start)::date AND sqlc.arg(month_end)::date
   AND todo.goal_id IS NOT NULL
 ORDER BY todo.completed_on, todo.goal_id, todo.id;
-
--- name: ListCalendarGoalEvents :many
-SELECT achieved_on AS event_date, id AS goal_id, name AS title
-FROM goals
-WHERE user_id = sqlc.arg(owner_id)::uuid
-  AND achieved_on BETWEEN sqlc.arg(month_start)::date AND sqlc.arg(month_end)::date
-ORDER BY achieved_on, id;
