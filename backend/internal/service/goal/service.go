@@ -26,6 +26,16 @@ type Repository interface {
 	Update(context.Context, [16]byte, int64, string, string, time.Time, time.Time) (sqlc.Goal, error)
 	UpdateAchievement(context.Context, [16]byte, int64, time.Time) (sqlc.Goal, error)
 	Delete(context.Context, [16]byte, int64) error
+	Calendar(context.Context, [16]byte, time.Time, time.Time) ([]sqlc.ListCalendarGoalsRow, []sqlc.ListCalendarTodoEventsRow, []sqlc.ListCalendarGoalEventsRow, error)
+}
+
+func (s *Service) Calendar(ctx context.Context, userID [16]byte, month string) ([]sqlc.ListCalendarGoalsRow, []sqlc.ListCalendarTodoEventsRow, []sqlc.ListCalendarGoalEventsRow, error) {
+	start, err := time.Parse("2006-01", month)
+	if err != nil {
+		return nil, nil, nil, ErrInvalidPeriod
+	}
+	end := start.AddDate(0, 1, -1)
+	return s.repository.Calendar(ctx, userID, start, end)
 }
 
 type Service struct{ repository Repository }

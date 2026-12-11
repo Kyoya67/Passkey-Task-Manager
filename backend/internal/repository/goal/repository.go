@@ -15,6 +15,24 @@ type queryer interface {
 	UpdateGoal(context.Context, sqlc.UpdateGoalParams) (sqlc.Goal, error)
 	UpdateGoalAchievement(context.Context, sqlc.UpdateGoalAchievementParams) (sqlc.Goal, error)
 	DeleteGoal(context.Context, sqlc.DeleteGoalParams) error
+	ListCalendarGoals(context.Context, sqlc.ListCalendarGoalsParams) ([]sqlc.ListCalendarGoalsRow, error)
+	ListCalendarTodoEvents(context.Context, sqlc.ListCalendarTodoEventsParams) ([]sqlc.ListCalendarTodoEventsRow, error)
+	ListCalendarGoalEvents(context.Context, sqlc.ListCalendarGoalEventsParams) ([]sqlc.ListCalendarGoalEventsRow, error)
+}
+
+func (r *Repository) Calendar(ctx context.Context, id [16]byte, start, end time.Time) ([]sqlc.ListCalendarGoalsRow, []sqlc.ListCalendarTodoEventsRow, []sqlc.ListCalendarGoalEventsRow, error) {
+	ownerID := owner(id)
+	dateStart, dateEnd := dbDate(start), dbDate(end)
+	goals, err := r.queries.ListCalendarGoals(ctx, sqlc.ListCalendarGoalsParams{OwnerID: ownerID, MonthStart: dateStart, MonthEnd: dateEnd})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	todos, err := r.queries.ListCalendarTodoEvents(ctx, sqlc.ListCalendarTodoEventsParams{OwnerID: ownerID, MonthStart: dateStart, MonthEnd: dateEnd})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	events, err := r.queries.ListCalendarGoalEvents(ctx, sqlc.ListCalendarGoalEventsParams{OwnerID: ownerID, MonthStart: dateStart, MonthEnd: dateEnd})
+	return goals, todos, events, err
 }
 
 type Repository struct{ queries queryer }

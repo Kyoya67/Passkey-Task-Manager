@@ -21,6 +21,7 @@ type goalService interface {
 	Update(context.Context, [16]byte, int64, string, string, time.Time, time.Time) (sqlc.Goal, error)
 	Achieve(context.Context, [16]byte, int64, time.Time) (sqlc.Goal, error)
 	Delete(context.Context, [16]byte, int64) error
+	Calendar(context.Context, [16]byte, string) ([]sqlc.ListCalendarGoalsRow, []sqlc.ListCalendarTodoEventsRow, []sqlc.ListCalendarGoalEventsRow, error)
 }
 
 type Handler struct{ service goalService }
@@ -100,6 +101,31 @@ func (h *Handler) DeleteGoal(c echo.Context, id openapi.GoalID) error {
 		return goalError(c, err)
 	}
 	return c.NoContent(http.StatusNoContent)
+}
+
+func (h *Handler) GetCalendar(c echo.Context, params openapi.GetCalendarParams) error {
+	userID, ok := middleware.UserID(c.Request().Context())
+	if !ok {
+		return c.NoContent(http.StatusUnauthorized)
+	}
+	goals, todos, achievements, err := h.service.Calendar(c.Request().Context(), userID, params.Month)
+	if errors.Is(err, service.ErrInvalidPeriod) {
+		return c.NoContent(http.StatusBadRequest)
+	}
+	if err != nil {
+		return c.NoContent(http.StatusServiceUnavailable)
+	}
+	response := openapi.CalendarResponse{Month: params.Month, Goals: make([]openapi.CalendarGoal, 0, len(goals)), Events: make([]openapi.CalendarEvent, 0, len(todos)+len(achievements))}
+	for _, item := range goals {
+		response.Goals = append(response.Goals, openapi.CalendarGoal{GoalId: item.ID, Name: item.Name, Color: item.Color, StartDate: openapi_types.Date{Time: item.StartDate.Time}, DueDate: openapi_types.Date{Time: item.DueDate.Time}})
+	}
+	for _, item := range todos {
+		response.Events = append(response.Events, openapi.CalendarEvent{Date: openapi_types.Date{Time: item.EventDate.Time}, GoalId: item.GoalID.Int64, Type: openapi.TodoCompleted, Title: item.Title})
+	}
+	for _, item := range achievements {
+		response.Events = append(response.Events, openapi.CalendarEvent{Date: openapi_types.Date{Time: item.EventDate.Time}, GoalId: item.GoalID, Type: openapi.GoalAchieved, Title: item.Title})
+	}
+	return c.JSON(http.StatusOK, response)
 }
 
 func date(value openapi_types.Date) time.Time { return value.Time }

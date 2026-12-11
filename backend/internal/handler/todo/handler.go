@@ -196,10 +196,6 @@ func (h *Handler) UpdateTodoCompletion(c echo.Context, id openapi.TodoID) error 
 	return c.JSON(http.StatusOK, toTodo(todo))
 }
 
-func (h *Handler) GetCalendar(c echo.Context, params openapi.GetCalendarParams) error {
-	return c.NoContent(http.StatusNotImplemented)
-}
-
 func toTodo(todo sqlc.Todo) openapi.Todo {
 	return openapi.Todo{Id: todo.ID, Title: todo.Title, Status: openapi.TodoStatus(todo.Status), Position: todo.Position, CreatedAt: todo.CreatedAt.Time, UpdatedAt: todo.UpdatedAt.Time}
 }
