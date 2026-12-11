@@ -22,6 +22,7 @@ type todoService interface {
 	Delete(context.Context, [16]byte, int64) error
 	Move(context.Context, [16]byte, int64, *int64) error
 	RecordCompleted(context.Context, [16]byte, time.Time) (int64, error)
+	UpdateCompletion(context.Context, [16]byte, int64, string, time.Time) (sqlc.Todo, error)
 }
 
 type Handler struct{ service todoService }
@@ -174,7 +175,25 @@ func openapiDate(value time.Time) openapi_types.Date { return openapi_types.Date
 // UpdateTodoCompletion is wired through the generated API contract. The
 // period validation and update implementation is added with the completion service.
 func (h *Handler) UpdateTodoCompletion(c echo.Context, id openapi.TodoID) error {
-	return c.NoContent(http.StatusNotImplemented)
+	userID, ok := middleware.UserID(c.Request().Context())
+	if !ok {
+		return c.NoContent(http.StatusUnauthorized)
+	}
+	var req openapi.UpdateTodoCompletionJSONRequestBody
+	if err := c.Bind(&req); err != nil {
+		return c.NoContent(http.StatusBadRequest)
+	}
+	todo, err := h.service.UpdateCompletion(c.Request().Context(), userID, id, req.Title, req.CompletedOn.Time)
+	if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrDateOutsidePeriod) {
+		return c.NoContent(http.StatusBadRequest)
+	}
+	if errors.Is(err, service.ErrNotFound) {
+		return c.NoContent(http.StatusNotFound)
+	}
+	if err != nil {
+		return serviceUnavailable(c, "update completion")
+	}
+	return c.JSON(http.StatusOK, toTodo(todo))
 }
 
 func (h *Handler) GetCalendar(c echo.Context, params openapi.GetCalendarParams) error {

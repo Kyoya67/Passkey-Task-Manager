@@ -11,10 +11,11 @@ import (
 )
 
 type fakeTodoQueries struct {
-	createFn func(context.Context, sqlc.CreateTodoParams) (sqlc.Todo, error)
-	listFn   func(context.Context, sqlc.ListTodosParams) ([]sqlc.Todo, error)
-	updateFn func(context.Context, sqlc.UpdateTodoParams) (sqlc.Todo, error)
-	deleteFn func(context.Context, sqlc.DeleteTodoParams) (int64, error)
+	createFn           func(context.Context, sqlc.CreateTodoParams) (sqlc.Todo, error)
+	listFn             func(context.Context, sqlc.ListTodosParams) ([]sqlc.Todo, error)
+	updateFn           func(context.Context, sqlc.UpdateTodoParams) (sqlc.Todo, error)
+	deleteFn           func(context.Context, sqlc.DeleteTodoParams) (int64, error)
+	updateCompletionFn func(context.Context, sqlc.UpdateTodoCompletionParams) (sqlc.Todo, error)
 }
 
 func (f *fakeTodoQueries) CreateTodo(ctx context.Context, params sqlc.CreateTodoParams) (sqlc.Todo, error) {
@@ -31,6 +32,13 @@ func (f *fakeTodoQueries) UpdateTodo(ctx context.Context, params sqlc.UpdateTodo
 
 func (f *fakeTodoQueries) DeleteTodo(ctx context.Context, params sqlc.DeleteTodoParams) (int64, error) {
 	return f.deleteFn(ctx, params)
+}
+
+func (f *fakeTodoQueries) UpdateTodoCompletion(ctx context.Context, params sqlc.UpdateTodoCompletionParams) (sqlc.Todo, error) {
+	if f.updateCompletionFn == nil {
+		return sqlc.Todo{}, nil
+	}
+	return f.updateCompletionFn(ctx, params)
 }
 
 func TestRepository(t *testing.T) {

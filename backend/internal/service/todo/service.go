@@ -35,6 +35,7 @@ type Repository interface {
 	Delete(context.Context, [16]byte, int64) error
 	Move(context.Context, [16]byte, int64, *int64) error
 	RecordCompleted(context.Context, [16]byte, time.Time) (int64, error)
+	UpdateCompletion(context.Context, [16]byte, int64, string, time.Time) (sqlc.Todo, error)
 }
 
 type Service struct {
@@ -47,6 +48,20 @@ func NewService(repository Repository) *Service {
 
 func (s *Service) RecordCompleted(ctx context.Context, userID [16]byte, recordedOn time.Time) (int64, error) {
 	return s.repository.RecordCompleted(ctx, userID, recordedOn)
+}
+
+func (s *Service) UpdateCompletion(ctx context.Context, userID [16]byte, id int64, title string, completedOn time.Time) (sqlc.Todo, error) {
+	if strings.TrimSpace(title) == "" {
+		return sqlc.Todo{}, ErrInvalidTitle
+	}
+	if completedOn.IsZero() {
+		return sqlc.Todo{}, ErrDateOutsidePeriod
+	}
+	todo, err := s.repository.UpdateCompletion(ctx, userID, id, title, completedOn)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sqlc.Todo{}, ErrNotFound
+	}
+	return todo, err
 }
 
 func normalizeStatus(status string) (string, error) {

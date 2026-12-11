@@ -321,12 +321,16 @@ func (q *Queries) UpdateGoalAchievement(ctx context.Context, arg UpdateGoalAchie
 }
 
 const updateTodoCompletion = `-- name: UpdateTodoCompletion :one
-UPDATE todos
+UPDATE todos AS todo
 SET title = $1, completed_on = $2, updated_at = NOW()
-WHERE id = $3
-  AND user_id = $4::uuid
-  AND completed_on IS NOT NULL
-RETURNING id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on
+FROM goals AS goal
+WHERE todo.id = $3
+  AND todo.user_id = $4::uuid
+  AND todo.goal_id = goal.id
+  AND todo.user_id = goal.user_id
+  AND todo.completed_on IS NOT NULL
+  AND $2::date BETWEEN goal.start_date AND goal.due_date
+RETURNING todo.id, todo.title, todo.created_at, todo.updated_at, todo.user_id, todo.status, todo.position, todo.goal_id, todo.completed_on
 `
 
 type UpdateTodoCompletionParams struct {

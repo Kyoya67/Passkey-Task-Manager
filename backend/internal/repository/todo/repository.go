@@ -26,6 +26,7 @@ type todoQueries interface {
 	ListTodos(context.Context, sqlc.ListTodosParams) ([]sqlc.Todo, error)
 	UpdateTodo(context.Context, sqlc.UpdateTodoParams) (sqlc.Todo, error)
 	DeleteTodo(context.Context, sqlc.DeleteTodoParams) (int64, error)
+	UpdateTodoCompletion(context.Context, sqlc.UpdateTodoCompletionParams) (sqlc.Todo, error)
 }
 
 func NewRepository(queries todoQueries, db transactionStarter) *Repository {
@@ -159,4 +160,11 @@ func (r *Repository) RecordCompleted(ctx context.Context, userID [16]byte, recor
 		return 0, err
 	}
 	return result, nil
+}
+
+func (r *Repository) UpdateCompletion(ctx context.Context, userID [16]byte, id int64, title string, completedOn time.Time) (sqlc.Todo, error) {
+	return r.queries.UpdateTodoCompletion(ctx, sqlc.UpdateTodoCompletionParams{
+		OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, TodoID: id, Title: title,
+		CompletedOn: pgtype.Date{Time: completedOn, Valid: true},
+	})
 }

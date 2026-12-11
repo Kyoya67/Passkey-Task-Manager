@@ -22,12 +22,13 @@ import (
 var testUserID = [16]byte{1}
 
 type fakeService struct {
-	createFn          func(context.Context, [16]byte, string, string) (sqlc.Todo, error)
-	listFn            func(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
-	updateFn          func(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
-	deleteFn          func(context.Context, [16]byte, int64) error
-	moveFn            func(context.Context, [16]byte, int64, *int64) error
-	recordCompletedFn func(context.Context, [16]byte, time.Time) (int64, error)
+	createFn           func(context.Context, [16]byte, string, string) (sqlc.Todo, error)
+	listFn             func(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
+	updateFn           func(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
+	deleteFn           func(context.Context, [16]byte, int64) error
+	moveFn             func(context.Context, [16]byte, int64, *int64) error
+	recordCompletedFn  func(context.Context, [16]byte, time.Time) (int64, error)
+	updateCompletionFn func(context.Context, [16]byte, int64, string, time.Time) (sqlc.Todo, error)
 }
 
 func (f *fakeService) Create(ctx context.Context, userID [16]byte, title, status string) (sqlc.Todo, error) {
@@ -58,6 +59,12 @@ func (f *fakeService) RecordCompleted(ctx context.Context, userID [16]byte, date
 		return 0, nil
 	}
 	return f.recordCompletedFn(ctx, userID, date)
+}
+func (f *fakeService) UpdateCompletion(ctx context.Context, userID [16]byte, id int64, title string, date time.Time) (sqlc.Todo, error) {
+	if f.updateCompletionFn == nil {
+		return sqlc.Todo{}, nil
+	}
+	return f.updateCompletionFn(ctx, userID, id, title, date)
 }
 
 func newHandlerContext(method, target, body string) (echo.Context, *httptest.ResponseRecorder) {

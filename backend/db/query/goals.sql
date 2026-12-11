@@ -76,9 +76,13 @@ WHERE todo.user_id = sqlc.arg(owner_id)::uuid
   AND sqlc.arg(completed_on)::date BETWEEN goal.start_date AND goal.due_date;
 
 -- name: UpdateTodoCompletion :one
-UPDATE todos
+UPDATE todos AS todo
 SET title = sqlc.arg(title), completed_on = sqlc.arg(completed_on), updated_at = NOW()
-WHERE id = sqlc.arg(todo_id)
-  AND user_id = sqlc.arg(owner_id)::uuid
-  AND completed_on IS NOT NULL
-RETURNING id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on;
+FROM goals AS goal
+WHERE todo.id = sqlc.arg(todo_id)
+  AND todo.user_id = sqlc.arg(owner_id)::uuid
+  AND todo.goal_id = goal.id
+  AND todo.user_id = goal.user_id
+  AND todo.completed_on IS NOT NULL
+  AND sqlc.arg(completed_on)::date BETWEEN goal.start_date AND goal.due_date
+RETURNING todo.id, todo.title, todo.created_at, todo.updated_at, todo.user_id, todo.status, todo.position, todo.goal_id, todo.completed_on;
