@@ -1,0 +1,142 @@
+import { useState } from 'react';
+import { request } from '../services/api';
+export function useTodos({ editor, setEditor, load, setMessage }) {
+  const [todos, setTodos] = useState([]);
+  const [title, setTitle] = useState('');
+  const [goalId, setGoalId] = useState('');
+  const [draggedTodo, setDraggedTodo] = useState(null);
+  const loadTodos = async () => setTodos((await request('/todos?limit=100')).todos || []);
+  const recordCompleted = async () => {
+    try {
+      await request('/todos/complete', { method: 'POST' });
+      await load();
+      setMessage('完了タスクを記録しました。');
+    } catch (error) {
+      setMessage(`完了記録に失敗しました（${error.message}）。`);
+    }
+  };
+
+  const createTodo = async (event) => {
+    event.preventDefault();
+    if (!title.trim() || !goalId) {
+      setMessage('タスク名と目標を入力してください。');
+      return;
+    }
+    try {
+      await request('/todos', {
+        method: 'POST',
+        body: JSON.stringify({ title: title.trim(), goalId: Number(goalId) }),
+      });
+      setTitle('');
+      await load();
+      setMessage('タスクを追加しました。');
+    } catch (error) {
+      setMessage(`タスクの追加に失敗しました（${error.message}）。`);
+    }
+  };
+
+  const editTodo = (todo) => {
+    setEditor({
+      type: 'todo',
+      target: todo,
+      values: { title: todo.title, status: todo.status, goalId: String(todo.goalId || '') },
+    });
+  };
+  const updateTodo = async (todo, status = todo.status) => {
+    try {
+      await request(`/todos/${todo.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ title: todo.title, status }),
+      });
+      await load();
+    } catch (error) {
+      setMessage(`タスクの更新に失敗しました（${error.message}）。`);
+    }
+  };
+  const deleteTodo = async (todo) => {
+    setEditor({ type: 'delete-todo', target: todo });
+  };
+  const editCompletion = async (todo) => {
+    setEditor({
+      type: 'completion',
+      target: todo,
+      values: { title: todo.title, completedOn: todo.completedOn },
+    });
+  };
+  const saveCompletionEditor = async (event) => {
+    event.preventDefault();
+    if (!editor || editor.type !== 'completion') return;
+    const { target, values } = editor;
+    if (!values.title.trim() || !values.completedOn) {
+      setMessage('タスク名と完了記録日を入力してください。');
+      return;
+    }
+    try {
+      await request(`/todos/${target.id}/completion`, {
+        method: 'PUT',
+        body: JSON.stringify({ title: values.title.trim(), completedOn: values.completedOn }),
+      });
+      setEditor(null);
+      await load();
+      setMessage('完了記録を更新しました。');
+    } catch (error) {
+      setMessage(`完了記録の変更に失敗しました（${error.message}）。`);
+    }
+  };
+  const saveTodoEditor = async (event) => {
+    event.preventDefault();
+    if (!editor || editor.type !== 'todo') return;
+    const { target, values } = editor;
+    if (!values.title.trim()) {
+      setMessage('タスク名を入力してください。');
+      return;
+    }
+    try {
+      await request(`/todos/${target.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          title: values.title.trim(),
+          status: values.status,
+        }),
+      });
+      setEditor(null);
+      await load();
+      setMessage('タスクを更新しました。');
+    } catch (error) {
+      setMessage(`タスクの更新に失敗しました（${error.message}）。`);
+    }
+  };
+  const reorderTodo = async (todo, beforeId) => {
+    try {
+      await request(`/todos/${todo.id}/position`, {
+        method: 'PUT',
+        body: JSON.stringify({ beforeId }),
+      });
+      await load();
+    } catch (error) {
+      setMessage(`並べ替えに失敗しました（${error.message}）。`);
+    }
+  };
+
+  const removeTodo = (id) => request(`/todos/${id}`, { method: 'DELETE' });
+  return {
+    removeTodo,
+    todos,
+    title,
+    setTitle,
+    goalId,
+    setGoalId,
+    draggedTodo,
+    setDraggedTodo,
+    loadTodos,
+    recordCompleted,
+    createTodo,
+    editTodo,
+    updateTodo,
+    deleteTodo,
+    editCompletion,
+    saveCompletionEditor,
+    saveTodoEditor,
+    reorderTodo,
+  };
+}
