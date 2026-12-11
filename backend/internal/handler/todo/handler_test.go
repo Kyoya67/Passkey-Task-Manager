@@ -271,7 +271,7 @@ func TestHandlerMove(t *testing.T) {
 		return nil
 	}})
 	ctx, response := newHandlerContext(http.MethodPut, "/todos/1/position", `{"beforeId":2}`)
-	if err := handler.MoveTodo(ctx, 1); err != nil || response.Code != http.StatusNoContent || response.Body.Len() != 0 {
+	if err := handler.ReorderTodo(ctx, 1); err != nil || response.Code != http.StatusNoContent || response.Body.Len() != 0 {
 		t.Fatalf("err=%v status=%d body=%q", err, response.Code, response.Body.String())
 	}
 	for _, tc := range []struct {
@@ -286,7 +286,7 @@ func TestHandlerMove(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h := NewHandler(&fakeService{moveFn: func(context.Context, [16]byte, int64, *int64) error { return tc.err }})
 			ctx, response := newHandlerContext(http.MethodPut, "/todos/1/position", `{}`)
-			if err := h.MoveTodo(ctx, 1); err != nil || response.Code != tc.want {
+			if err := h.ReorderTodo(ctx, 1); err != nil || response.Code != tc.want {
 				t.Fatalf("err=%v status=%d", err, response.Code)
 			}
 		})

@@ -275,7 +275,7 @@ paths:
         - todoSession: []
       summary: 同じ状態のタスクを並べ替える
       description: 未着手・進行中・完了の各状態内で並べ替えられる。beforeIdを指定するとそのタスクの直前へ、省略またはnullの場合は状態内の末尾へ移動する。別の状態のタスクは指定できない
-      operationId: moveTodo
+      operationId: reorderTodo
       parameters:
         - $ref: '#/components/parameters/TodoID'
       requestBody:
@@ -283,7 +283,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MoveTodoRequest'
+              $ref: '#/components/schemas/ReorderTodoRequest'
       responses:
         '204':
           description: 並び順を更新した
@@ -678,7 +678,7 @@ components:
         status:
           $ref: '#/components/schemas/TodoStatus'
 
-    MoveTodoRequest:
+    ReorderTodoRequest:
       type: object
       properties:
         beforeId:

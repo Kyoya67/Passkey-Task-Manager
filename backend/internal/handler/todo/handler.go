@@ -117,12 +117,12 @@ func (h *Handler) UpdateTodo(c echo.Context, id openapi.TodoID) error {
 	return c.NoContent(http.StatusNoContent)
 }
 
-func (h *Handler) MoveTodo(c echo.Context, id openapi.TodoID) error {
+func (h *Handler) ReorderTodo(c echo.Context, id openapi.TodoID) error {
 	userID, ok := middleware.UserID(c.Request().Context())
 	if !ok {
 		return c.NoContent(http.StatusUnauthorized)
 	}
-	var request openapi.MoveTodoJSONRequestBody
+	var request openapi.ReorderTodoJSONRequestBody
 	if err := c.Bind(&request); err != nil {
 		return c.NoContent(http.StatusBadRequest)
 	}
