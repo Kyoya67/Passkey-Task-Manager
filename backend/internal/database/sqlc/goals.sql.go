@@ -121,6 +121,136 @@ func (q *Queries) HasOutOfPeriodCompletedTodos(ctx context.Context, arg HasOutOf
 	return exists, err
 }
 
+const listCalendarGoalEvents = `-- name: ListCalendarGoalEvents :many
+SELECT achieved_on AS event_date, id AS goal_id, name AS title
+FROM goals
+WHERE user_id = $1::uuid
+  AND achieved_on BETWEEN $2::date AND $3::date
+ORDER BY achieved_on, id
+`
+
+type ListCalendarGoalEventsParams struct {
+	OwnerID    pgtype.UUID `json:"owner_id"`
+	MonthStart pgtype.Date `json:"month_start"`
+	MonthEnd   pgtype.Date `json:"month_end"`
+}
+
+type ListCalendarGoalEventsRow struct {
+	EventDate pgtype.Date `json:"event_date"`
+	GoalID    int64       `json:"goal_id"`
+	Title     string      `json:"title"`
+}
+
+func (q *Queries) ListCalendarGoalEvents(ctx context.Context, arg ListCalendarGoalEventsParams) ([]ListCalendarGoalEventsRow, error) {
+	rows, err := q.db.Query(ctx, listCalendarGoalEvents, arg.OwnerID, arg.MonthStart, arg.MonthEnd)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCalendarGoalEventsRow{}
+	for rows.Next() {
+		var i ListCalendarGoalEventsRow
+		if err := rows.Scan(&i.EventDate, &i.GoalID, &i.Title); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCalendarGoals = `-- name: ListCalendarGoals :many
+SELECT id, name, color, start_date, due_date
+FROM goals
+WHERE user_id = $1::uuid
+  AND start_date <= $2::date
+  AND due_date >= $3::date
+ORDER BY start_date, due_date, id
+`
+
+type ListCalendarGoalsParams struct {
+	OwnerID    pgtype.UUID `json:"owner_id"`
+	MonthEnd   pgtype.Date `json:"month_end"`
+	MonthStart pgtype.Date `json:"month_start"`
+}
+
+type ListCalendarGoalsRow struct {
+	ID        int64       `json:"id"`
+	Name      string      `json:"name"`
+	Color     string      `json:"color"`
+	StartDate pgtype.Date `json:"start_date"`
+	DueDate   pgtype.Date `json:"due_date"`
+}
+
+func (q *Queries) ListCalendarGoals(ctx context.Context, arg ListCalendarGoalsParams) ([]ListCalendarGoalsRow, error) {
+	rows, err := q.db.Query(ctx, listCalendarGoals, arg.OwnerID, arg.MonthEnd, arg.MonthStart)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCalendarGoalsRow{}
+	for rows.Next() {
+		var i ListCalendarGoalsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Color,
+			&i.StartDate,
+			&i.DueDate,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCalendarTodoEvents = `-- name: ListCalendarTodoEvents :many
+SELECT todo.completed_on AS event_date, todo.goal_id, todo.title
+FROM todos AS todo
+WHERE todo.user_id = $1::uuid
+  AND todo.completed_on BETWEEN $2::date AND $3::date
+  AND todo.goal_id IS NOT NULL
+ORDER BY todo.completed_on, todo.goal_id, todo.id
+`
+
+type ListCalendarTodoEventsParams struct {
+	OwnerID    pgtype.UUID `json:"owner_id"`
+	MonthStart pgtype.Date `json:"month_start"`
+	MonthEnd   pgtype.Date `json:"month_end"`
+}
+
+type ListCalendarTodoEventsRow struct {
+	EventDate pgtype.Date `json:"event_date"`
+	GoalID    pgtype.Int8 `json:"goal_id"`
+	Title     string      `json:"title"`
+}
+
+func (q *Queries) ListCalendarTodoEvents(ctx context.Context, arg ListCalendarTodoEventsParams) ([]ListCalendarTodoEventsRow, error) {
+	rows, err := q.db.Query(ctx, listCalendarTodoEvents, arg.OwnerID, arg.MonthStart, arg.MonthEnd)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCalendarTodoEventsRow{}
+	for rows.Next() {
+		var i ListCalendarTodoEventsRow
+		if err := rows.Scan(&i.EventDate, &i.GoalID, &i.Title); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGoalTodos = `-- name: ListGoalTodos :many
 SELECT id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on
 FROM todos

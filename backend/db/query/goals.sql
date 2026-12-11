@@ -86,3 +86,26 @@ WHERE todo.id = sqlc.arg(todo_id)
   AND todo.completed_on IS NOT NULL
   AND sqlc.arg(completed_on)::date BETWEEN goal.start_date AND goal.due_date
 RETURNING todo.id, todo.title, todo.created_at, todo.updated_at, todo.user_id, todo.status, todo.position, todo.goal_id, todo.completed_on;
+
+-- name: ListCalendarGoals :many
+SELECT id, name, color, start_date, due_date
+FROM goals
+WHERE user_id = sqlc.arg(owner_id)::uuid
+  AND start_date <= sqlc.arg(month_end)::date
+  AND due_date >= sqlc.arg(month_start)::date
+ORDER BY start_date, due_date, id;
+
+-- name: ListCalendarTodoEvents :many
+SELECT todo.completed_on AS event_date, todo.goal_id, todo.title
+FROM todos AS todo
+WHERE todo.user_id = sqlc.arg(owner_id)::uuid
+  AND todo.completed_on BETWEEN sqlc.arg(month_start)::date AND sqlc.arg(month_end)::date
+  AND todo.goal_id IS NOT NULL
+ORDER BY todo.completed_on, todo.goal_id, todo.id;
+
+-- name: ListCalendarGoalEvents :many
+SELECT achieved_on AS event_date, id AS goal_id, name AS title
+FROM goals
+WHERE user_id = sqlc.arg(owner_id)::uuid
+  AND achieved_on BETWEEN sqlc.arg(month_start)::date AND sqlc.arg(month_end)::date
+ORDER BY achieved_on, id;
