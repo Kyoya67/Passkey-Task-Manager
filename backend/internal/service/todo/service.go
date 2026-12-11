@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -33,6 +34,7 @@ type Repository interface {
 	Update(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
 	Delete(context.Context, [16]byte, int64) error
 	Move(context.Context, [16]byte, int64, *int64) error
+	RecordCompleted(context.Context, [16]byte, time.Time) (int64, error)
 }
 
 type Service struct {
@@ -41,6 +43,10 @@ type Service struct {
 
 func NewService(repository Repository) *Service {
 	return &Service{repository: repository}
+}
+
+func (s *Service) RecordCompleted(ctx context.Context, userID [16]byte, recordedOn time.Time) (int64, error) {
+	return s.repository.RecordCompleted(ctx, userID, recordedOn)
 }
 
 func normalizeStatus(status string) (string, error) {

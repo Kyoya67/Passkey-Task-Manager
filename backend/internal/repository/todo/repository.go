@@ -127,8 +127,6 @@ func (r *Repository) Delete(ctx context.Context, userID [16]byte, id int64) erro
 	return err
 }
 
-// RecordCompleted records all eligible completed todos atomically. A single
-// out-of-period todo aborts the entire operation.
 func (r *Repository) RecordCompleted(ctx context.Context, userID [16]byte, recordedOn time.Time) (int64, error) {
 	if r.db == nil {
 		return 0, errors.New("todo transaction database is not configured")
@@ -140,14 +138,11 @@ func (r *Repository) RecordCompleted(ctx context.Context, userID [16]byte, recor
 	defer func() { _ = tx.Rollback(ctx) }()
 	owner := pgtype.UUID{Bytes: userID, Valid: true}
 	var invalid bool
-	if err := tx.QueryRow(ctx, `
-		SELECT EXISTS (
-			SELECT 1 FROM todos AS todo
-			JOIN goals AS goal ON goal.id = todo.goal_id AND goal.user_id = todo.user_id
-			WHERE todo.user_id = $1 AND todo.status = 'completed'
-			  AND todo.completed_on IS NULL AND todo.goal_id IS NOT NULL
-			  AND ($2::date < goal.start_date OR $2::date > goal.due_date)
-		)`, owner, recordedOn).Scan(&invalid); err != nil {
+	invalid, err = sqlc.New(tx).HasOutOfPeriodCompletedTodos(ctx, sqlc.HasOutOfPeriodCompletedTodosParams{
+		OwnerID:     owner,
+		CompletedOn: pgtype.Date{Time: recordedOn, Valid: true},
+	})
+	if err != nil {
 		return 0, err
 	}
 	if invalid {

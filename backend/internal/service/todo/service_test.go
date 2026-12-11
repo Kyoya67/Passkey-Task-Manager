@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -11,11 +12,12 @@ import (
 )
 
 type fakeRepository struct {
-	createFn func(context.Context, [16]byte, string, string) (sqlc.Todo, error)
-	listFn   func(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
-	updateFn func(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
-	deleteFn func(context.Context, [16]byte, int64) error
-	moveFn   func(context.Context, [16]byte, int64, *int64) error
+	createFn          func(context.Context, [16]byte, string, string) (sqlc.Todo, error)
+	listFn            func(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
+	updateFn          func(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
+	deleteFn          func(context.Context, [16]byte, int64) error
+	moveFn            func(context.Context, [16]byte, int64, *int64) error
+	recordCompletedFn func(context.Context, [16]byte, time.Time) (int64, error)
 }
 
 func (f *fakeRepository) Create(ctx context.Context, userID [16]byte, title, status string) (sqlc.Todo, error) {
@@ -39,6 +41,13 @@ func (f *fakeRepository) Move(ctx context.Context, userID [16]byte, id int64, be
 		return nil
 	}
 	return f.moveFn(ctx, userID, id, beforeID)
+}
+
+func (f *fakeRepository) RecordCompleted(ctx context.Context, userID [16]byte, date time.Time) (int64, error) {
+	if f.recordCompletedFn == nil {
+		return 0, nil
+	}
+	return f.recordCompletedFn(ctx, userID, date)
 }
 
 func TestServiceMove(t *testing.T) {

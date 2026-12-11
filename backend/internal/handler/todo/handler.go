@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/labstack/echo/v4"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	sqlc "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/database/sqlc"
 	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/middleware"
@@ -19,6 +21,7 @@ type todoService interface {
 	Update(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
 	Delete(context.Context, [16]byte, int64) error
 	Move(context.Context, [16]byte, int64, *int64) error
+	RecordCompleted(context.Context, [16]byte, time.Time) (int64, error)
 }
 
 type Handler struct{ service todoService }
@@ -151,8 +154,22 @@ func (h *Handler) DeleteTodo(c echo.Context, id openapi.TodoID) error {
 // RecordCompletedTodos is wired through the generated API contract. The
 // transaction-backed implementation is added with the completion service.
 func (h *Handler) RecordCompletedTodos(c echo.Context) error {
-	return c.NoContent(http.StatusNotImplemented)
+	userID, ok := middleware.UserID(c.Request().Context())
+	if !ok {
+		return c.NoContent(http.StatusUnauthorized)
+	}
+	recordedOn := time.Now().UTC().Truncate(24 * time.Hour)
+	count, err := h.service.RecordCompleted(c.Request().Context(), userID, recordedOn)
+	if errors.Is(err, service.ErrDateOutsidePeriod) {
+		return c.NoContent(http.StatusBadRequest)
+	}
+	if err != nil {
+		return serviceUnavailable(c, "record completed todos")
+	}
+	return c.JSON(http.StatusOK, openapi.RecordCompletedTodosResponse{RecordedCount: int32(count), RecordedOn: openapiDate(recordedOn)})
 }
+
+func openapiDate(value time.Time) openapi_types.Date { return openapi_types.Date{Time: value} }
 
 // UpdateTodoCompletion is wired through the generated API contract. The
 // period validation and update implementation is added with the completion service.
