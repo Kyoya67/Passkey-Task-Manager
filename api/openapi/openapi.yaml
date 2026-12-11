@@ -782,7 +782,7 @@ components:
         goalId: {type: integer, format: int64}
         type:
           type: string
-          enum: [todo_completed, goal_achieved]
+          enum: [todo_completed]
         title: {type: string}
 
   responses:
