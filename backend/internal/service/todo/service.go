@@ -11,11 +11,12 @@ import (
 )
 
 var (
-	ErrInvalidTitle    = errors.New("title must not be empty")
-	ErrInvalidStatus   = errors.New("invalid todo status")
-	ErrInvalidPage     = errors.New("invalid pagination")
-	ErrInvalidPosition = errors.New("invalid todo position")
-	ErrNotFound        = errors.New("todo not found")
+	ErrInvalidTitle      = errors.New("title must not be empty")
+	ErrInvalidStatus     = errors.New("invalid todo status")
+	ErrInvalidPage       = errors.New("invalid pagination")
+	ErrInvalidPosition   = errors.New("invalid todo position")
+	ErrNotFound          = errors.New("todo not found")
+	ErrDateOutsidePeriod = errors.New("todo date is outside goal period")
 )
 
 const (

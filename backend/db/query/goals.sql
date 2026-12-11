@@ -46,6 +46,35 @@ WHERE user_id = sqlc.arg(owner_id)::uuid
   AND completed_on IS NULL
   AND goal_id IS NOT NULL;
 
+-- name: HasOutOfPeriodCompletedTodos :one
+SELECT EXISTS (
+    SELECT 1
+    FROM todos AS todo
+    JOIN goals AS goal
+      ON goal.id = todo.goal_id
+     AND goal.user_id = todo.user_id
+    WHERE todo.user_id = sqlc.arg(owner_id)::uuid
+      AND todo.status = 'completed'
+      AND todo.completed_on IS NULL
+      AND (
+          sqlc.arg(completed_on)::date < goal.start_date
+          OR sqlc.arg(completed_on)::date > goal.due_date
+      )
+      AND todo.goal_id IS NOT NULL
+);
+
+-- name: RecordCompletedTodosInPeriod :execrows
+UPDATE todos AS todo
+SET completed_on = sqlc.arg(completed_on)::date,
+    updated_at = NOW()
+FROM goals AS goal
+WHERE todo.user_id = sqlc.arg(owner_id)::uuid
+  AND todo.goal_id = goal.id
+  AND goal.user_id = todo.user_id
+  AND todo.status = 'completed'
+  AND todo.completed_on IS NULL
+  AND sqlc.arg(completed_on)::date BETWEEN goal.start_date AND goal.due_date;
+
 -- name: UpdateTodoCompletion :one
 UPDATE todos
 SET title = sqlc.arg(title), completed_on = sqlc.arg(completed_on), updated_at = NOW()

@@ -91,6 +91,36 @@ func (q *Queries) GetGoal(ctx context.Context, arg GetGoalParams) (Goal, error) 
 	return i, err
 }
 
+const hasOutOfPeriodCompletedTodos = `-- name: HasOutOfPeriodCompletedTodos :one
+SELECT EXISTS (
+    SELECT 1
+    FROM todos AS todo
+    JOIN goals AS goal
+      ON goal.id = todo.goal_id
+     AND goal.user_id = todo.user_id
+    WHERE todo.user_id = $1::uuid
+      AND todo.status = 'completed'
+      AND todo.completed_on IS NULL
+      AND (
+          $2::date < goal.start_date
+          OR $2::date > goal.due_date
+      )
+      AND todo.goal_id IS NOT NULL
+)
+`
+
+type HasOutOfPeriodCompletedTodosParams struct {
+	OwnerID     pgtype.UUID `json:"owner_id"`
+	CompletedOn pgtype.Date `json:"completed_on"`
+}
+
+func (q *Queries) HasOutOfPeriodCompletedTodos(ctx context.Context, arg HasOutOfPeriodCompletedTodosParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasOutOfPeriodCompletedTodos, arg.OwnerID, arg.CompletedOn)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listGoalTodos = `-- name: ListGoalTodos :many
 SELECT id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on
 FROM todos
@@ -186,6 +216,32 @@ type RecordCompletedTodosParams struct {
 
 func (q *Queries) RecordCompletedTodos(ctx context.Context, arg RecordCompletedTodosParams) (int64, error) {
 	result, err := q.db.Exec(ctx, recordCompletedTodos, arg.CompletedOn, arg.OwnerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const recordCompletedTodosInPeriod = `-- name: RecordCompletedTodosInPeriod :execrows
+UPDATE todos AS todo
+SET completed_on = $1::date,
+    updated_at = NOW()
+FROM goals AS goal
+WHERE todo.user_id = $2::uuid
+  AND todo.goal_id = goal.id
+  AND goal.user_id = todo.user_id
+  AND todo.status = 'completed'
+  AND todo.completed_on IS NULL
+  AND $1::date BETWEEN goal.start_date AND goal.due_date
+`
+
+type RecordCompletedTodosInPeriodParams struct {
+	CompletedOn pgtype.Date `json:"completed_on"`
+	OwnerID     pgtype.UUID `json:"owner_id"`
+}
+
+func (q *Queries) RecordCompletedTodosInPeriod(ctx context.Context, arg RecordCompletedTodosInPeriodParams) (int64, error) {
+	result, err := q.db.Exec(ctx, recordCompletedTodosInPeriod, arg.CompletedOn, arg.OwnerID)
 	if err != nil {
 		return 0, err
 	}

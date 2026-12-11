@@ -3,6 +3,7 @@ package todo
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -124,4 +125,43 @@ func (r *Repository) Update(ctx context.Context, userID [16]byte, id int64, titl
 func (r *Repository) Delete(ctx context.Context, userID [16]byte, id int64) error {
 	_, err := r.queries.DeleteTodo(ctx, sqlc.DeleteTodoParams{TodoID: id, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}})
 	return err
+}
+
+// RecordCompleted records all eligible completed todos atomically. A single
+// out-of-period todo aborts the entire operation.
+func (r *Repository) RecordCompleted(ctx context.Context, userID [16]byte, recordedOn time.Time) (int64, error) {
+	if r.db == nil {
+		return 0, errors.New("todo transaction database is not configured")
+	}
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	owner := pgtype.UUID{Bytes: userID, Valid: true}
+	var invalid bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM todos AS todo
+			JOIN goals AS goal ON goal.id = todo.goal_id AND goal.user_id = todo.user_id
+			WHERE todo.user_id = $1 AND todo.status = 'completed'
+			  AND todo.completed_on IS NULL AND todo.goal_id IS NOT NULL
+			  AND ($2::date < goal.start_date OR $2::date > goal.due_date)
+		)`, owner, recordedOn).Scan(&invalid); err != nil {
+		return 0, err
+	}
+	if invalid {
+		return 0, service.ErrDateOutsidePeriod
+	}
+	result, err := sqlc.New(tx).RecordCompletedTodosInPeriod(ctx, sqlc.RecordCompletedTodosInPeriodParams{
+		OwnerID:     owner,
+		CompletedOn: pgtype.Date{Time: recordedOn, Valid: true},
+	})
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	return result, nil
 }
