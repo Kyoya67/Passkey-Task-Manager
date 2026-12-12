@@ -70,7 +70,9 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
       await load();
     } catch (error) {
       setMessage(`タスクの更新に失敗しました（${error.message}）。`);
+      return false;
     }
+    return true;
   };
   const deleteTodo = async (todo) => {
     setEditor({ type: 'delete-todo', target: todo });

@@ -219,7 +219,7 @@ paths:
       security:
         - todoSession: []
       summary: タスクのタイトル・状態を更新
-      description: ログイン中のユーザーが所有するタスクのみ更新する。他人のタスクは404を返す
+      description: ログイン中のユーザーが所有するタスクのみ更新する。他人のタスクは404を返す。記録済みタスクを進行中に戻すと完了記録日を解除する。
       operationId: updateTodo
       parameters:
         - $ref: '#/components/parameters/TodoID'

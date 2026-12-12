@@ -147,6 +147,7 @@ SET
                 AND other.status = COALESCE(NULLIF($2::text, ''), target.status))
         ELSE target.position END,
     status = COALESCE(NULLIF($2::text, ''), target.status),
+    completed_on = CASE WHEN $2::text = 'in_progress' THEN NULL ELSE target.completed_on END,
     planned_on = CASE WHEN $2::text = 'completed' THEN NULL ELSE $4::date END,
     updated_at = NOW()
 WHERE target.id = $5 AND target.user_id = $3::uuid

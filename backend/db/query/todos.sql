@@ -39,6 +39,7 @@ SET
                 AND other.status = COALESCE(NULLIF(sqlc.arg(status)::text, ''), target.status))
         ELSE target.position END,
     status = COALESCE(NULLIF(sqlc.arg(status)::text, ''), target.status),
+    completed_on = CASE WHEN sqlc.arg(status)::text = 'in_progress' THEN NULL ELSE target.completed_on END,
     planned_on = CASE WHEN sqlc.arg(status)::text = 'completed' THEN NULL ELSE sqlc.narg(planned_on)::date END,
     updated_at = NOW()
 WHERE target.id = sqlc.arg(todo_id) AND target.user_id = sqlc.arg(owner_id)::uuid

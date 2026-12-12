@@ -147,6 +147,9 @@ function App() {
           editor={editor}
           setEditor={setEditor}
           onSubmit={saveCompletionEditor}
+          onReopen={async () => {
+            if (await updateTodo(editor.target, 'in_progress')) setEditor(null);
+          }}
           onDelete={deleteTodo}
         />
       )}
