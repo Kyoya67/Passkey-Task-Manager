@@ -2,7 +2,7 @@ const API_URL = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hos
   ? 'http://localhost:8080'
   : 'https://api.passkey-task-manager.kyo8.dev';
 
-export async function request(path, options = {}) {
+export async function request(path: string, options: RequestInit = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: 'include',
@@ -12,9 +12,7 @@ export async function request(path, options = {}) {
     },
   });
   if (!response.ok) {
-    const error = new Error(`HTTP ${response.status}`);
-    error.status = response.status;
-    throw error;
+    throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
   }
   return response.status === 204 ? null : response.json();
 }

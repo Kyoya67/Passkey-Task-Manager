@@ -15,6 +15,11 @@ it('moves a task between columns and keeps same-column reordering', () => {
     root.render(
       <TodoBoard
         todos={[task, second, recorded]}
+        onRecordCompleted={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onCompletionEdit={vi.fn()}
+        message=""
         goals={[]}
         draggedTodo={task}
         onDragChange={() => {}}

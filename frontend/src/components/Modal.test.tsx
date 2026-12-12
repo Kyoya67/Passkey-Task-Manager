@@ -15,9 +15,9 @@ it('dismisses only when the backdrop itself is clicked', () => {
     )
   );
   container.querySelector('input').click();
-  container.querySelector('[role=dialog]').click();
+  container.querySelector<HTMLElement>('[role=dialog]').click();
   expect(onClose).not.toHaveBeenCalled();
-  container.querySelector('.modal-backdrop').click();
+  container.querySelector<HTMLElement>('.modal-backdrop').click();
   expect(onClose).toHaveBeenCalledTimes(1);
   root.unmount();
 });

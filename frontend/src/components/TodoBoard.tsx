@@ -17,7 +17,7 @@ export default function TodoBoard({
 }) {
   const [query, setQuery] = useState(''),
     [filter, setFilter] = useState('');
-  function dropTodo(event, status, target) {
+  function dropTodo(event, status, target = null) {
     event.preventDefault();
     event.stopPropagation();
     if (!draggedTodo) return;
@@ -93,7 +93,6 @@ export default function TodoBoard({
                     onDrop={(event) => dropTodo(event, status, todo)}
                     onEdit={onEdit}
                     onDelete={onDelete}
-                    onStatusChange={onStatusChange}
                     onCompletionEdit={onCompletionEdit}
                   />
                 ))}

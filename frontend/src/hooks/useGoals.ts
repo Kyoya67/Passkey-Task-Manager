@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import type { Goal } from '../types';
 import { request } from '../services/api';
 export function useGoals({ editor, setEditor, load, setMessage }) {
-  const [goals, setGoals] = useState([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
   const [goalForm, setGoalForm] = useState({
     name: '',
     color: '#f4d76a',

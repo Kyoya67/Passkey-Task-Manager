@@ -1,5 +1,22 @@
 import GoalDialog from './GoalDialog';
-export default function GoalPanel({ goals, todos, onCreate, onSelect, ...dialog }) {
+export default function GoalPanel({
+  goals,
+  todos,
+  onCreate,
+  onSelect,
+  ...dialog
+}: React.ComponentProps<typeof GoalDialog> & {
+  goals: { id: number; name: string; color: string; startDate: string; dueDate: string }[];
+  todos: { goalId?: number; status: string; plannedOn?: string; completedOn?: string }[];
+  onCreate: () => void;
+  onSelect: (goal: {
+    id: number;
+    name: string;
+    color: string;
+    startDate: string;
+    dueDate: string;
+  }) => void;
+}) {
   return (
     <section className="panel goal-panel">
       <div className="list-header">

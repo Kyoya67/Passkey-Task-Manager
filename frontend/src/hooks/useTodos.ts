@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import type { Todo } from '../types';
 import { request } from '../services/api';
 export function useTodos({ editor, setEditor, load, setMessage }) {
-  const [todos, setTodos] = useState([]);
+  const [todos, setTodos] = useState<Todo[]>([]);
   const [title, setTitle] = useState('');
   const [goalId, setGoalId] = useState('');
-  const [draggedTodo, setDraggedTodo] = useState(null);
+  const [draggedTodo, setDraggedTodo] = useState<Todo | null>(null);
   const loadTodos = async () => {
     const all = [];
     const limit = 100;

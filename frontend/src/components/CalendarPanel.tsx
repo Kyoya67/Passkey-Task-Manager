@@ -112,7 +112,11 @@ export default function CalendarPanel({
                     );
                     if (!active.length) return null;
                     return (
-                      <div className="lane" key={g.goalId} style={{ '--goal': g.color }}>
+                      <div
+                        className="lane"
+                        key={g.goalId}
+                        style={{ '--goal': g.color } as React.CSSProperties}
+                      >
                         <span
                           title={g.name}
                           className="period"

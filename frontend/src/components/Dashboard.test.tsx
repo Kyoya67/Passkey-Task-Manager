@@ -19,12 +19,18 @@ describe('dashboard', () => {
   it('clips a goal period at month and week boundaries and groups the records on their date', () => {
     const events = ['復習', '模試'].map((title) => ({ title, date: '2026-12-09', goalId: 3 }));
     const root = render(
-      <CalendarPanel month="2026-12" goals={[{ ...goal, goalId: 3 }]} events={events} />
+      <CalendarPanel
+        onMonthChange={() => {}}
+        onEventMove={() => {}}
+        onEventClick={() => {}}
+        month="2026-12"
+        goals={[{ ...goal, goalId: 3 }]}
+        events={events}
+      />
     );
-    expect([...root.querySelectorAll('.period')].map((el) => el.style.gridColumn)).toEqual([
-      '3 / span 5',
-      '1 / span 4',
-    ]);
+    expect(
+      [...root.querySelectorAll<HTMLElement>('.period')].map((el) => el.style.gridColumn)
+    ).toEqual(['3 / span 5', '1 / span 4']);
     const record = root.querySelector('.calendar-event-link').parentElement;
     expect(record.style.gridColumn).toBe('4');
     expect(record.textContent).toBe('復習模試');
@@ -37,6 +43,13 @@ describe('dashboard', () => {
     ];
     const root = render(
       <GoalPanel
+        onCreate={() => {}}
+        onSelect={() => {}}
+        onClose={() => {}}
+        onSubmit={() => {}}
+        onDelete={() => {}}
+        createTodo={() => {}}
+        message=""
         goals={[goal]}
         todos={todos}
         editor={{ type: 'goal', target: goal }}
@@ -48,8 +61,10 @@ describe('dashboard', () => {
     );
     expect(root.querySelector('progress').value).toBe(1);
     expect(root.querySelector('progress').max).toBe(2);
-    expect(root.querySelector('input[aria-invalid=true]').value).toBe('2026-12-01');
-    const save = root.querySelector('.modal-actions button[type=submit]');
+    expect(root.querySelector<HTMLInputElement>('input[aria-invalid=true]').value).toBe(
+      '2026-12-01'
+    );
+    const save = root.querySelector<HTMLButtonElement>('.modal-actions button[type=submit]');
     expect(save.disabled).toBe(true);
     expect(save.form).toBe(root.querySelector('.goal-dialog'));
     expect(root.querySelector('.add-in-goal').nextElementSibling).toBe(save.parentElement);

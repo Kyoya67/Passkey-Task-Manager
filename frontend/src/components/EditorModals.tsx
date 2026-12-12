@@ -75,10 +75,7 @@ export function TodoEditorModal({ editor, setEditor, onSubmit, onDelete }) {
           value={editor.values.status}
           onChange={(status) => setEditor({ ...editor, values: { ...editor.values, status } })}
         />
-        <Actions
-          onCancel={() => setEditor(null)}
-          onDelete={onDelete ? () => onDelete(editor.target) : undefined}
-        />
+        <Actions onDelete={onDelete ? () => onDelete(editor.target) : undefined} />
       </form>
     </Modal>
   );
@@ -104,10 +101,7 @@ export function CompletionEditorModal({ editor, setEditor, onSubmit, onDelete, o
         <button type="button" className="button secondary" onClick={onReopen}>
           進行中に戻す
         </button>
-        <Actions
-          onCancel={() => setEditor(null)}
-          onDelete={onDelete ? () => onDelete(editor.target) : undefined}
-        />
+        <Actions onDelete={onDelete ? () => onDelete(editor.target) : undefined} />
       </form>
     </Modal>
   );
