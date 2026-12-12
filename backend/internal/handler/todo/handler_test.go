@@ -361,3 +361,16 @@ func TestHandlerServiceFailureLogging(t *testing.T) {
 		})
 	}
 }
+
+func TestToTodoBoardFields(t *testing.T) {
+	date := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
+	task := sqlc.Todo{GoalID: pgtype.Int8{Int64: 42, Valid: true}, CompletedOn: pgtype.Date{Time: date, Valid: true}}
+	got := toTodo(task)
+	if got.GoalId == nil || *got.GoalId != 42 || got.CompletedOn == nil || !got.CompletedOn.Equal(date) {
+		t.Fatalf("unexpected board fields: %+v", got)
+	}
+	empty := toTodo(sqlc.Todo{})
+	if empty.GoalId != nil || empty.CompletedOn != nil {
+		t.Fatalf("unexpected optional values: %+v", empty)
+	}
+}

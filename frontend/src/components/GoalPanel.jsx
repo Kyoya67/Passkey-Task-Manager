@@ -1,58 +1,46 @@
-import GoalChip from './GoalChip';
-
-export default function GoalPanel({
-  form,
-  onFormChange,
-  onSubmit,
-  goals,
-  onSelect,
-  onEdit,
-  onDelete,
-}) {
+import GoalDialog from './GoalDialog';
+export default function GoalPanel({ goals, todos, onCreate, onSelect, ...dialog }) {
   return (
     <section className="panel goal-panel">
-      <p className="eyebrow">GOALS</p>
-      <h2>目標を管理</h2>
-      <form onSubmit={onSubmit} className="goal-form">
-        <input
-          aria-label="目標名"
-          value={form.name}
-          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
-          placeholder="目標名"
-        />
-        <input
-          aria-label="色"
-          type="color"
-          value={form.color}
-          onChange={(e) => onFormChange({ ...form, color: e.target.value })}
-        />
-        <input
-          aria-label="開始日"
-          type="date"
-          value={form.startDate}
-          onChange={(e) => onFormChange({ ...form, startDate: e.target.value })}
-        />
-        <input
-          aria-label="期限"
-          type="date"
-          value={form.dueDate}
-          onChange={(e) => onFormChange({ ...form, dueDate: e.target.value })}
-        />
-        <button className="button primary" type="submit">
-          目標を作成
+      <div className="list-header">
+        <div>
+          <p className="eyebrow">GOAL MANAGEMENT</p>
+          <h2>目標を管理</h2>
+        </div>
+        <button className="button primary" onClick={onCreate}>
+          ＋ 目標を作成
         </button>
-      </form>
-      <div className="goal-list">
-        {goals.map((goal) => (
-          <GoalChip
-            key={goal.id}
-            goal={goal}
-            onSelect={onSelect}
-            onEdit={onEdit}
-            onDelete={onDelete}
-          />
-        ))}
       </div>
+      <div className="goal-grid">
+        {goals.map((g) => {
+          const tasks = todos.filter((t) => t.goalId === g.id),
+            done = tasks.filter((t) => t.status === 'completed').length;
+          return (
+            <button className="goal-tile" key={g.id} onClick={() => onSelect(g)}>
+              <strong>
+                <i style={{ background: g.color }} />
+                {g.name}
+              </strong>
+              <small>
+                開始 {g.startDate.slice(5).replace('-', '/')} ・ 期限{' '}
+                {g.dueDate.slice(5).replace('-', '/')}{' '}
+                <b>
+                  {done} / {tasks.length}
+                </b>
+              </small>
+              <progress max={tasks.length || 1} value={done} />
+            </button>
+          );
+        })}
+      </div>
+      {['goal', 'new-goal'].includes(dialog.editor?.type) && (
+        <GoalDialog
+          {...dialog}
+          recordedDates={todos
+            .filter((todo) => todo.goalId === dialog.editor.target?.id && todo.completedOn)
+            .map((todo) => todo.completedOn)}
+        />
+      )}
     </section>
   );
 }

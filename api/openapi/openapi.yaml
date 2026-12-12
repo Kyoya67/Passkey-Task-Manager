@@ -708,6 +708,11 @@ components:
           format: int64
           nullable: true
 
+        completedOn:
+          type: string
+          format: date
+          nullable: true
+
     TodoListResponse:
       type: object
       required:

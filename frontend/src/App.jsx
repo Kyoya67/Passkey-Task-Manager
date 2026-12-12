@@ -8,7 +8,6 @@ import TodoBoard from './components/TodoBoard';
 import {
   CompletionEditorModal,
   DeleteConfirmModal,
-  GoalEditorModal,
   TodoEditorModal,
 } from './components/EditorModals';
 import GoalPanel from './components/GoalPanel';
@@ -74,7 +73,6 @@ function App() {
     todos,
     title,
     setTitle,
-    goalId,
     setGoalId,
     draggedTodo,
     setDraggedTodo,
@@ -158,9 +156,6 @@ function App() {
   };
   return (
     <main className="shell">
-      {editor?.type === 'goal' && (
-        <GoalEditorModal editor={editor} setEditor={setEditor} onSubmit={saveEditor} />
-      )}
       {editor?.type === 'todo' && (
         <TodoEditorModal editor={editor} setEditor={setEditor} onSubmit={saveTodoEditor} />
       )}
@@ -176,69 +171,61 @@ function App() {
       )}
       <header className="hero">
         <div className="hero-top">
-          <div>
-            <p className="eyebrow">PASSKEY TASK MANAGER</p>
-            <h1 className="hero-title">やることボード</h1>
-          </div>
           <ThemeToggle
             theme={theme}
             onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           />
-          <button className="button secondary" type="button" onClick={logout}>
+          <strong>Passkey Task Manager</strong>
+          <button className="button primary" type="button" onClick={logout}>
             ログアウト
           </button>
         </div>
       </header>
-      <section className="panel composer">
-        <p className="eyebrow">NEW TASK</p>
-        <h2>タスクを追加</h2>
-        <form onSubmit={createTodo}>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="例：IAMのポリシーを復習"
-          />
-          <select value={goalId} onChange={(e) => setGoalId(e.target.value)} required>
-            <option value="">目標を選択</option>
-            {goals.map((goal) => (
-              <option key={goal.id} value={goal.id}>
-                {goal.name}
-              </option>
-            ))}
-          </select>
-          <button className="button primary" type="submit">
-            タスクを作成
-          </button>
-        </form>
-      </section>
+      <CalendarPanel
+        month={month}
+        onMonthChange={setMonth}
+        events={calendar.events}
+        goals={calendar.goals}
+      />
       <GoalPanel
-        form={goalForm}
-        onFormChange={setGoalForm}
-        onSubmit={createGoal}
         goals={goals}
-        onSelect={(goal) => setGoalId(String(goal.id))}
-        onEdit={editGoal}
+        todos={todos}
+        editor={editor}
+        form={editor?.type === 'goal' ? editor.values : goalForm}
+        onChange={(values) =>
+          editor?.type === 'goal' ? setEditor({ ...editor, values }) : setGoalForm(values)
+        }
+        onCreate={() => {
+          setMessage('');
+          setEditor({ type: 'new-goal' });
+        }}
+        onSelect={(goal) => {
+          setGoalId(String(goal.id));
+          setTitle('');
+          setMessage('');
+          editGoal(goal);
+        }}
+        onClose={() => setEditor(null)}
+        onSubmit={editor?.type === 'goal' ? saveEditor : createGoal}
         onDelete={deleteGoal}
+        title={title}
+        setTitle={setTitle}
+        createTodo={createTodo}
+        message={message}
       />
       <TodoBoard
         todos={todos}
         goals={goals}
         draggedTodo={draggedTodo}
         onRecordCompleted={recordCompleted}
-        onDragStart={setDraggedTodo}
-        onDrop={(target, source) => {
-          if (source && source.id !== target.id && source.status === target.status)
-            reorderTodo(source, target.id);
-        }}
+        onDragChange={setDraggedTodo}
+        onReorder={reorderTodo}
         onEdit={editTodo}
         onDelete={deleteTodo}
-        onStatusChange={(todo) =>
-          updateTodo(todo, todo.status === 'not_started' ? 'in_progress' : 'completed')
-        }
+        onStatusChange={updateTodo}
         onCompletionEdit={editCompletion}
         message={message}
       />
-      <CalendarPanel month={month} onMonthChange={setMonth} events={calendar.events} />
     </main>
   );
 }

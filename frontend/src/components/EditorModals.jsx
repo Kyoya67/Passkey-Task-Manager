@@ -39,18 +39,10 @@ function DateField({ label, value, onChange }) {
   );
 }
 
-function ColorField({ value, onChange }) {
-  return (
-    <Field label="色">
-      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} />
-    </Field>
-  );
-}
-
-function StatusField({ value, onChange }) {
+function StatusField({ value, onChange, disabled }) {
   return (
     <Field label="状態">
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <select disabled={disabled} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="not_started">未着手</option>
         <option value="in_progress">進行中</option>
         <option value="completed">完了</option>
@@ -59,41 +51,9 @@ function StatusField({ value, onChange }) {
   );
 }
 
-export function GoalEditorModal({ editor, setEditor, onSubmit }) {
-  return (
-    <Modal>
-      <form onSubmit={onSubmit}>
-        <Header eyebrow="EDIT GOAL" title="目標を編集" onClose={() => setEditor(null)} />
-        <TextField
-          label="目標名"
-          value={editor.values.name}
-          onChange={(name) => setEditor({ ...editor, values: { ...editor.values, name } })}
-        />
-        <ColorField
-          value={editor.values.color}
-          onChange={(color) => setEditor({ ...editor, values: { ...editor.values, color } })}
-        />
-        <DateField
-          label="開始日"
-          value={editor.values.startDate}
-          onChange={(startDate) =>
-            setEditor({ ...editor, values: { ...editor.values, startDate } })
-          }
-        />
-        <DateField
-          label="期限"
-          value={editor.values.dueDate}
-          onChange={(dueDate) => setEditor({ ...editor, values: { ...editor.values, dueDate } })}
-        />
-        <Actions onCancel={() => setEditor(null)} />
-      </form>
-    </Modal>
-  );
-}
-
 export function TodoEditorModal({ editor, setEditor, onSubmit }) {
   return (
-    <Modal>
+    <Modal onClose={() => setEditor(null)}>
       <form onSubmit={onSubmit}>
         <Header eyebrow="EDIT TASK" title="タスクを編集" onClose={() => setEditor(null)} />
         <TextField
@@ -102,6 +62,7 @@ export function TodoEditorModal({ editor, setEditor, onSubmit }) {
           onChange={(title) => setEditor({ ...editor, values: { ...editor.values, title } })}
         />
         <StatusField
+          disabled={Boolean(editor.target.completedOn)}
           value={editor.values.status}
           onChange={(status) => setEditor({ ...editor, values: { ...editor.values, status } })}
         />
@@ -113,7 +74,7 @@ export function TodoEditorModal({ editor, setEditor, onSubmit }) {
 
 export function CompletionEditorModal({ editor, setEditor, onSubmit }) {
   return (
-    <Modal>
+    <Modal onClose={() => setEditor(null)}>
       <form onSubmit={onSubmit}>
         <Header eyebrow="EDIT COMPLETION" title="完了記録を編集" onClose={() => setEditor(null)} />
         <TextField
@@ -149,7 +110,7 @@ function Actions({ onCancel }) {
 
 export function DeleteConfirmModal({ editor, setEditor, onDelete }) {
   return (
-    <Modal alert>
+    <Modal alert onClose={() => setEditor(null)}>
       <section>
         <p className="eyebrow">CONFIRM DELETE</p>
         <h2>削除しますか？</h2>

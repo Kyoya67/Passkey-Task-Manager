@@ -5,7 +5,16 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
   const [title, setTitle] = useState('');
   const [goalId, setGoalId] = useState('');
   const [draggedTodo, setDraggedTodo] = useState(null);
-  const loadTodos = async () => setTodos((await request('/todos?limit=100')).todos || []);
+  const loadTodos = async () => {
+    const all = [];
+    const limit = 100;
+    for (;;) {
+      const { todos } = await request('/todos?limit=' + limit + '&offset=' + all.length);
+      all.push(...todos);
+      if (todos.length < limit) break;
+    }
+    setTodos(all);
+  };
   const recordCompleted = async () => {
     try {
       await request('/todos/complete', { method: 'POST' });

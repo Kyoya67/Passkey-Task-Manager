@@ -119,18 +119,21 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 ## internal/handler/todo
 
-`handler_test.go`では、Fake Serviceを差し替え、認証済みユーザーIDの引き渡しと未認証リクエストの401、HTTPリクエストのバインド、レスポンスJSON、ステータスコード、サービスエラーのHTTP変換、タスクのレスポンス変換をテストしている。503では操作名だけをログに残し、タイトルやDBエラー本文を漏らさないことも確認する。
+`handler_test.go`では、Fake Serviceを差し替え、認証済みユーザーIDの引き渡しと未認証リクエストの401、HTTPリクエストのバインド、レスポンスJSON、ステータスコード、サービスエラーのHTTP変換、タスクのレスポンス変換をテストしている。目標IDと完了記録日は、値がある場合と未設定の場合の両方を確認する。503では操作名だけをログに残し、タイトルやDBエラー本文を漏らさないことも確認する。
 
 | ファイル | 関数 | カバレッジ |
 |---|---|---:|
 | handler.go | NewHandler | 100.0% |
 |  | serviceUnavailable | 100.0% |
 |  | GetHealth | 100.0% |
-|  | CreateTodo | 100.0% |
+|  | CreateTodo | 93.8% |
 |  | ListTodos | 95.0% |
 |  | UpdateTodo | 87.5% |
 |  | ReorderTodo | 84.6% |
 |  | DeleteTodo | 100.0% |
+|  | RecordCompletedTodos | 70.0% |
+|  | openapiDate | 100.0% |
+|  | UpdateTodoCompletion | 64.3% |
 |  | toTodo | 100.0% |
 |  | requestStatus | 100.0% |
 

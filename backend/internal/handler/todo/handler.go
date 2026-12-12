@@ -200,7 +200,14 @@ func (h *Handler) UpdateTodoCompletion(c echo.Context, id openapi.TodoID) error 
 }
 
 func toTodo(todo sqlc.Todo) openapi.Todo {
-	return openapi.Todo{Id: todo.ID, Title: todo.Title, Status: openapi.TodoStatus(todo.Status), Position: todo.Position, CreatedAt: todo.CreatedAt.Time, UpdatedAt: todo.UpdatedAt.Time}
+	response := openapi.Todo{Id: todo.ID, Title: todo.Title, Status: openapi.TodoStatus(todo.Status), Position: todo.Position, CreatedAt: todo.CreatedAt.Time, UpdatedAt: todo.UpdatedAt.Time}
+	if todo.GoalID.Valid {
+		response.GoalId = &todo.GoalID.Int64
+	}
+	if todo.CompletedOn.Valid {
+		response.CompletedOn = &openapi_types.Date{Time: todo.CompletedOn.Time}
+	}
+	return response
 }
 
 func requestStatus(status *openapi.TodoStatus) string {

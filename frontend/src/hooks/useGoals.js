@@ -21,6 +21,7 @@ export function useGoals({ editor, setEditor, load, setMessage }) {
     }
     try {
       await request('/goals', { method: 'POST', body: JSON.stringify(goalForm) });
+      setEditor(null);
       setGoalForm({ name: '', color: '#f4d76a', startDate: '', dueDate: '' });
       await load();
       setMessage('目標を作成しました。');
