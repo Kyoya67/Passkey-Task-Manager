@@ -54,7 +54,9 @@ export default function TodoBoard({
       </form>
       <div className="kanban-board">
         {todoStatuses.map(([status, label]) => {
-          const items = todos.filter((t) => t.status === status && t.title.includes(filter));
+          const items = todos.filter(
+            (t) => t.status === status && !t.completedOn && t.title.includes(filter)
+          );
           return (
             <section
               className={

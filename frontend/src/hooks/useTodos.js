@@ -72,6 +72,17 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
       values: { title: todo.title, completedOn: todo.completedOn },
     });
   };
+  const moveCompletion = async (todo, completedOn) => {
+    try {
+      await request(`/todos/${todo.id}/completion`, {
+        method: 'PUT',
+        body: JSON.stringify({ title: todo.title, completedOn }),
+      });
+      await load();
+    } catch (error) {
+      setMessage(`完了記録の移動に失敗しました（${error.message}）。`);
+    }
+  };
   const saveCompletionEditor = async (event) => {
     event.preventDefault();
     if (!editor || editor.type !== 'completion') return;
@@ -144,6 +155,7 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
     updateTodo,
     deleteTodo,
     editCompletion,
+    moveCompletion,
     saveCompletionEditor,
     saveTodoEditor,
     reorderTodo,

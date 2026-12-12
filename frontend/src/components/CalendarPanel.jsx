@@ -1,5 +1,27 @@
 import { useState } from 'react';
-export default function CalendarPanel({ month, onMonthChange, goals = [], events = [] }) {
+
+function CalendarTask({ event, onClick, onDragStart }) {
+  return (
+    <button
+      type="button"
+      className="calendar-event-link"
+      draggable
+      onDragStart={(dragEvent) => onDragStart(dragEvent, event)}
+      onClick={onClick}
+    >
+      {event.title}
+    </button>
+  );
+}
+
+export default function CalendarPanel({
+  month,
+  onMonthChange,
+  goals = [],
+  events = [],
+  onEventClick,
+  onEventMove,
+}) {
   const [open, setOpen] = useState(true);
   const [year, m] = month.split('-').map(Number);
   const offset = new Date(Date.UTC(year, m - 1, 1)).getUTCDay(),
@@ -64,13 +86,28 @@ export default function CalendarPanel({ month, onMonthChange, goals = [], events
                             (e) => e.goalId === g.goalId && e.date === date(n)
                           );
                           return (
-                            matches.length > 0 && (
-                              <small key={n} style={{ gridColumn: n - first + 1 }}>
-                                {matches.map((e, i) => (
-                                  <span key={i}>{e.title}</span>
-                                ))}
-                              </small>
-                            )
+                            <span
+                              className={`calendar-date-target${matches.length ? ' has-events' : ''}`}
+                              key={n}
+                              style={{ gridColumn: n - first + 1 }}
+                              onDragOver={(event) => event.preventDefault()}
+                              onDrop={() => onEventMove?.(date(n))}
+                            >
+                              {matches.map((e) => (
+                                <CalendarTask
+                                  key={`${e.todoId ?? e.title}-${e.date}`}
+                                  event={e}
+                                  onDragStart={(dragEvent, draggedEvent) => {
+                                    window.__draggedCalendarEvent = draggedEvent;
+                                    dragEvent.dataTransfer.setData(
+                                      'text/calendar-event',
+                                      String(draggedEvent.todoId)
+                                    );
+                                  }}
+                                  onClick={() => onEventClick?.(e)}
+                                />
+                              ))}
+                            </span>
                           );
                         })}
                       </div>

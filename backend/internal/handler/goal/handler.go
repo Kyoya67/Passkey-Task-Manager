@@ -103,7 +103,7 @@ func (h *Handler) GetCalendar(c echo.Context, params openapi.GetCalendarParams) 
 		response.Goals = append(response.Goals, openapi.CalendarGoal{GoalId: item.ID, Name: item.Name, Color: item.Color, StartDate: openapi_types.Date{Time: item.StartDate.Time}, DueDate: openapi_types.Date{Time: item.DueDate.Time}})
 	}
 	for _, item := range todos {
-		response.Events = append(response.Events, openapi.CalendarEvent{Date: openapi_types.Date{Time: item.EventDate.Time}, GoalId: item.GoalID.Int64, Type: openapi.TodoCompleted, Title: item.Title})
+		response.Events = append(response.Events, openapi.CalendarEvent{TodoId: item.TodoID, Date: openapi_types.Date{Time: item.EventDate.Time}, GoalId: item.GoalID.Int64, Type: openapi.TodoCompleted, Title: item.Title})
 	}
 	return c.JSON(http.StatusOK, response)
 }

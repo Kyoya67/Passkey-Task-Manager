@@ -1,4 +1,3 @@
-import { todoStatuses } from './todoStatuses';
 export default function TodoCard({
   todo,
   goalName,
@@ -7,7 +6,6 @@ export default function TodoCard({
   onDrop,
   onEdit,
   onDelete,
-  onStatusChange,
   onCompletionEdit,
 }) {
   return (
@@ -25,7 +23,11 @@ export default function TodoCard({
     >
       <details>
         <summary>
-          <small className="task-tag" style={{ background: goalColor || '#c3b5f4' }}>
+          <small
+            className="task-tag"
+            title={goalName || '目標なし'}
+            style={{ background: goalColor || '#c3b5f4' }}
+          >
             {goalName || '目標なし'}
           </small>
           <strong>{todo.title}</strong>
@@ -48,22 +50,6 @@ export default function TodoCard({
           )}
         </div>
       </details>
-      <label className="card-status">
-        状態
-        <select
-          aria-label={todo.title + 'の状態'}
-          value={todo.status}
-          disabled={Boolean(todo.completedOn)}
-          onChange={(event) => onStatusChange(todo, event.target.value)}
-        >
-          {todoStatuses.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        {todo.completedOn && <small>記録済み</small>}
-      </label>
     </article>
   );
 }

@@ -169,7 +169,7 @@ func (q *Queries) ListCalendarGoals(ctx context.Context, arg ListCalendarGoalsPa
 }
 
 const listCalendarTodoEvents = `-- name: ListCalendarTodoEvents :many
-SELECT todo.completed_on AS event_date, todo.goal_id, todo.title
+SELECT todo.id AS todo_id, todo.completed_on AS event_date, todo.goal_id, todo.title
 FROM todos AS todo
 WHERE todo.user_id = $1::uuid
   AND todo.completed_on BETWEEN $2::date AND $3::date
@@ -184,6 +184,7 @@ type ListCalendarTodoEventsParams struct {
 }
 
 type ListCalendarTodoEventsRow struct {
+	TodoID    int64       `json:"todo_id"`
 	EventDate pgtype.Date `json:"event_date"`
 	GoalID    pgtype.Int8 `json:"goal_id"`
 	Title     string      `json:"title"`
@@ -198,7 +199,12 @@ func (q *Queries) ListCalendarTodoEvents(ctx context.Context, arg ListCalendarTo
 	items := []ListCalendarTodoEventsRow{}
 	for rows.Next() {
 		var i ListCalendarTodoEventsRow
-		if err := rows.Scan(&i.EventDate, &i.GoalID, &i.Title); err != nil {
+		if err := rows.Scan(
+			&i.TodoID,
+			&i.EventDate,
+			&i.GoalID,
+			&i.Title,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

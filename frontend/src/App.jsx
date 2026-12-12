@@ -74,6 +74,7 @@ function App() {
     updateTodo,
     deleteTodo,
     editCompletion,
+    moveCompletion,
     saveCompletionEditor,
     saveTodoEditor,
     reorderTodo,
@@ -141,6 +142,7 @@ function App() {
           editor={editor}
           setEditor={setEditor}
           onSubmit={saveCompletionEditor}
+          onDelete={deleteTodo}
         />
       )}
       {editor && ['delete-goal', 'delete-todo'].includes(editor.type) && (
@@ -163,6 +165,18 @@ function App() {
         onMonthChange={setMonth}
         events={calendar.events}
         goals={calendar.goals}
+        onEventClick={(event) =>
+          setEditor({
+            type: 'completion',
+            target: { id: event.todoId, title: event.title, completedOn: event.date },
+            values: { title: event.title, completedOn: event.date },
+          })
+        }
+        onEventMove={(date) => {
+          const event = window.__draggedCalendarEvent;
+          if (event && event.date !== date) moveCompletion(event, date);
+          window.__draggedCalendarEvent = null;
+        }}
       />
       <GoalPanel
         goals={goals}

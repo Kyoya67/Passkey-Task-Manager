@@ -25,7 +25,7 @@ describe('dashboard', () => {
       '3 / span 5',
       '1 / span 4',
     ]);
-    const record = root.querySelector('.lane small');
+    const record = root.querySelector('.calendar-event-link').parentElement;
     expect(record.style.gridColumn).toBe('4');
     expect(record.textContent).toBe('復習模試');
   });

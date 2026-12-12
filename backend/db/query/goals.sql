@@ -90,7 +90,7 @@ WHERE user_id = sqlc.arg(owner_id)::uuid
 ORDER BY start_date, due_date, id;
 
 -- name: ListCalendarTodoEvents :many
-SELECT todo.completed_on AS event_date, todo.goal_id, todo.title
+SELECT todo.id AS todo_id, todo.completed_on AS event_date, todo.goal_id, todo.title
 FROM todos AS todo
 WHERE todo.user_id = sqlc.arg(owner_id)::uuid
   AND todo.completed_on BETWEEN sqlc.arg(month_start)::date AND sqlc.arg(month_end)::date

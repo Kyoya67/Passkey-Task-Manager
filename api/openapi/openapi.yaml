@@ -791,8 +791,9 @@ components:
 
     CalendarEvent:
       type: object
-      required: [date, goalId, type, title]
+      required: [todoId, date, goalId, type, title]
       properties:
+        todoId: {type: integer, format: int64}
         date: {type: string, format: date}
         goalId: {type: integer, format: int64}
         type:
