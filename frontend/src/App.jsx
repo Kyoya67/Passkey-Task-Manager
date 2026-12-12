@@ -12,18 +12,8 @@ import {
 } from './components/EditorModals';
 import GoalPanel from './components/GoalPanel';
 
-function ThemeToggle({ theme, onToggle }) {
-  return (
-    <button
-      className="theme-toggle"
-      type="button"
-      onClick={onToggle}
-      aria-label="テーマを切り替える"
-    >
-      {theme === 'dark' ? '☀' : '☾'}
-    </button>
-  );
-}
+import ThemeToggle from './components/ThemeToggle';
+import LoginLanding from './components/LoginLanding';
 
 function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('todo-theme') || 'light');
@@ -115,29 +105,16 @@ function App() {
 
   if (!authenticated)
     return (
-      <main className="shell auth-screen">
-        <section className="panel">
-          <p className="eyebrow">PASSKEY TASK MANAGER</p>
-          <h1>やることボード</h1>
-          <p>ログインしてタスクを管理してください。</p>
-          <button className="button primary" type="button" onClick={login}>
-            パスキーでログイン
-          </button>
-          <label htmlFor="passkey-name">パスキーの表示名</label>
-          <input
-            id="passkey-name"
-            value={passkeyName}
-            maxLength={64}
-            onChange={(event) => setPasskeyName(event.target.value)}
-            placeholder="例：仕事用Mac"
-          />
-          <button className="button secondary" type="button" onClick={register}>
-            パスキーを登録
-          </button>
-          <p role="status">{loginMessage || loadingMessage}</p>
-          <p role="status">{registerMessage}</p>
-        </section>
-      </main>
+      <LoginLanding
+        theme={theme}
+        onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        login={login}
+        register={register}
+        passkeyName={passkeyName}
+        setPasskeyName={setPasskeyName}
+        loginMessage={loginMessage || loadingMessage}
+        registerMessage={registerMessage}
+      />
     );
 
   const deleteTarget = async () => {
