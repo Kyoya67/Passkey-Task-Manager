@@ -135,7 +135,12 @@ function App() {
   return (
     <main className="shell">
       {editor?.type === 'todo' && (
-        <TodoEditorModal editor={editor} setEditor={setEditor} onSubmit={saveTodoEditor} />
+        <TodoEditorModal
+          editor={editor}
+          setEditor={setEditor}
+          onSubmit={saveTodoEditor}
+          onDelete={deleteTodo}
+        />
       )}
       {editor?.type === 'completion' && (
         <CompletionEditorModal
@@ -172,10 +177,8 @@ function App() {
             values: { title: event.title, completedOn: event.date },
           })
         }
-        onEventMove={(date) => {
-          const event = window.__draggedCalendarEvent;
+        onEventMove={(event, date) => {
           if (event && event.date !== date) moveCompletion(event, date);
-          window.__draggedCalendarEvent = null;
         }}
       />
       <GoalPanel

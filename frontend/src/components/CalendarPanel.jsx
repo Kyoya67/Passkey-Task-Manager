@@ -1,12 +1,13 @@
 import { useState } from 'react';
 
-function CalendarTask({ event, onClick, onDragStart }) {
+function CalendarTask({ event, onClick, onDragStart, onDragEnd }) {
   return (
     <button
       type="button"
       className="calendar-event-link"
       draggable
       onDragStart={(dragEvent) => onDragStart(dragEvent, event)}
+      onDragEnd={onDragEnd}
       onClick={onClick}
     >
       {event.title}
@@ -23,6 +24,7 @@ export default function CalendarPanel({
   onEventMove,
 }) {
   const [open, setOpen] = useState(true);
+  const [draggedEvent, setDraggedEvent] = useState(null);
   const [year, m] = month.split('-').map(Number);
   const offset = new Date(Date.UTC(year, m - 1, 1)).getUTCDay(),
     count = new Date(Date.UTC(year, m, 0)).getUTCDate();
@@ -64,6 +66,36 @@ export default function CalendarPanel({
               const days = Array.from({ length: 7 }, (_, i) => first + i);
               return (
                 <div className="week" key={w}>
+                  {draggedEvent && (
+                    <div className="calendar-drop-grid">
+                      {days.map((n) => {
+                        const targetDate = date(n);
+                        const goal = goals.find((goal) => goal.goalId === draggedEvent.goalId);
+                        if (
+                          !goal ||
+                          n < 1 ||
+                          n > count ||
+                          targetDate < goal.startDate ||
+                          targetDate > goal.dueDate
+                        )
+                          return null;
+                        return (
+                          <div
+                            key={n}
+                            data-date={targetDate}
+                            style={{ gridColumn: n - first + 1 }}
+                            onDragOver={(event) => event.preventDefault()}
+                            onDrop={(event) => {
+                              event.preventDefault();
+                              if (targetDate !== draggedEvent.date)
+                                onEventMove?.(draggedEvent, targetDate);
+                              setDraggedEvent(null);
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
                   <div className="daynums">
                     {days.map((n) => (
                       <b key={n}>{n >= 1 && n <= count ? n : ''}</b>
@@ -90,20 +122,19 @@ export default function CalendarPanel({
                               className={`calendar-date-target${matches.length ? ' has-events' : ''}`}
                               key={n}
                               style={{ gridColumn: n - first + 1 }}
-                              onDragOver={(event) => event.preventDefault()}
-                              onDrop={() => onEventMove?.(date(n))}
                             >
                               {matches.map((e) => (
                                 <CalendarTask
                                   key={`${e.todoId ?? e.title}-${e.date}`}
                                   event={e}
                                   onDragStart={(dragEvent, draggedEvent) => {
-                                    window.__draggedCalendarEvent = draggedEvent;
+                                    setDraggedEvent(draggedEvent);
                                     dragEvent.dataTransfer.setData(
                                       'text/calendar-event',
                                       String(draggedEvent.todoId)
                                     );
                                   }}
+                                  onDragEnd={() => setDraggedEvent(null)}
                                   onClick={() => onEventClick?.(e)}
                                 />
                               ))}

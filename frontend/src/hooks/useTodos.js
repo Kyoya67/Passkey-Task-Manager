@@ -72,11 +72,11 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
       values: { title: todo.title, completedOn: todo.completedOn },
     });
   };
-  const moveCompletion = async (todo, completedOn) => {
+  const moveCompletion = async ({ todoId, title }, completedOn) => {
     try {
-      await request(`/todos/${todo.id}/completion`, {
+      await request(`/todos/${todoId}/completion`, {
         method: 'PUT',
-        body: JSON.stringify({ title: todo.title, completedOn }),
+        body: JSON.stringify({ title, completedOn }),
       });
       await load();
     } catch (error) {

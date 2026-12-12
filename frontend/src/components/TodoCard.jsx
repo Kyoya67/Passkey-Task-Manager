@@ -21,8 +21,13 @@ export default function TodoCard({
       onDragEnd={() => onDragChange(null)}
       onDrop={onDrop}
     >
-      <details>
-        <summary>
+      <details open>
+        <summary
+          onClick={(event) => {
+            event.preventDefault();
+            onEdit(todo);
+          }}
+        >
           <small
             className="task-tag"
             title={goalName || '目標なし'}
@@ -32,23 +37,6 @@ export default function TodoCard({
           </small>
           <strong>{todo.title}</strong>
         </summary>
-        <div className="todo-actions">
-          <button type="button" className="button secondary" onClick={() => onEdit(todo)}>
-            編集
-          </button>
-          <button type="button" className="button secondary" onClick={() => onDelete(todo)}>
-            削除
-          </button>
-          {todo.completedOn && (
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => onCompletionEdit(todo)}
-            >
-              記録を編集
-            </button>
-          )}
-        </div>
       </details>
     </article>
   );

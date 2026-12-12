@@ -51,7 +51,7 @@ function StatusField({ value, onChange, disabled }) {
   );
 }
 
-export function TodoEditorModal({ editor, setEditor, onSubmit }) {
+export function TodoEditorModal({ editor, setEditor, onSubmit, onDelete }) {
   return (
     <Modal onClose={() => setEditor(null)}>
       <form onSubmit={onSubmit}>
@@ -66,7 +66,10 @@ export function TodoEditorModal({ editor, setEditor, onSubmit }) {
           value={editor.values.status}
           onChange={(status) => setEditor({ ...editor, values: { ...editor.values, status } })}
         />
-        <Actions onCancel={() => setEditor(null)} />
+        <Actions
+          onCancel={() => setEditor(null)}
+          onDelete={onDelete ? () => onDelete(editor.target) : undefined}
+        />
       </form>
     </Modal>
   );

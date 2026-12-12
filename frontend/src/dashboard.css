@@ -126,7 +126,24 @@ body:has(.hero) {
   padding: 4px;
   font-size: 13px;
 }
+.calendar-drop-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  pointer-events: none;
+}
+.calendar-drop-grid > div {
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.calendar-drop-grid > div:hover {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 .week {
+  position: relative;
   min-height: 78px;
   padding-bottom: 6px;
   border-top: 1px solid var(--line);
