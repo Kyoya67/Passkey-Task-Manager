@@ -30,9 +30,9 @@ const (
 )
 
 type Repository interface {
-	Create(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error)
+	Create(context.Context, [16]byte, string, string, int64, ...time.Time) (sqlc.Todo, error)
 	List(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
-	Update(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
+	Update(context.Context, [16]byte, int64, string, string, ...time.Time) (sqlc.Todo, error)
 	Delete(context.Context, [16]byte, int64) error
 	Move(context.Context, [16]byte, int64, *int64) error
 	RecordCompleted(context.Context, [16]byte, time.Time) (int64, error)
@@ -77,7 +77,7 @@ func normalizeStatus(status string) (string, error) {
 	}
 }
 
-func (s *Service) Create(ctx context.Context, userID [16]byte, title, status string, goalID int64) (sqlc.Todo, error) {
+func (s *Service) Create(ctx context.Context, userID [16]byte, title, status string, goalID int64, planned ...time.Time) (sqlc.Todo, error) {
 	if strings.TrimSpace(title) == "" {
 		return sqlc.Todo{}, ErrInvalidTitle
 	}
@@ -88,7 +88,11 @@ func (s *Service) Create(ctx context.Context, userID [16]byte, title, status str
 	if goalID < 1 {
 		return sqlc.Todo{}, ErrInvalidGoal
 	}
-	return s.repository.Create(ctx, userID, title, status, goalID)
+	todo, err := s.repository.Create(ctx, userID, title, status, goalID, planned...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sqlc.Todo{}, ErrInvalidGoal
+	}
+	return todo, err
 }
 
 func (s *Service) List(ctx context.Context, userID [16]byte, title string, limit, offset int32) ([]sqlc.Todo, error) {
@@ -102,7 +106,7 @@ func (s *Service) List(ctx context.Context, userID [16]byte, title string, limit
 	return s.repository.List(ctx, userID, title, limit, offset)
 }
 
-func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, title, status string) (sqlc.Todo, error) {
+func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, title, status string, planned ...time.Time) (sqlc.Todo, error) {
 	if strings.TrimSpace(title) == "" {
 		return sqlc.Todo{}, ErrInvalidTitle
 	}
@@ -111,7 +115,7 @@ func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, title, 
 			return sqlc.Todo{}, err
 		}
 	}
-	todo, err := s.repository.Update(ctx, userID, id, title, status)
+	todo, err := s.repository.Update(ctx, userID, id, title, status, planned...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sqlc.Todo{}, ErrNotFound
 	}

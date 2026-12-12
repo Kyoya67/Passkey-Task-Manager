@@ -32,9 +32,10 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
       return;
     }
     try {
+      const plannedOn = new FormData(event.currentTarget).get('plannedOn') || null;
       await request('/todos', {
         method: 'POST',
-        body: JSON.stringify({ title: title.trim(), goalId: Number(goalId) }),
+        body: JSON.stringify({ title: title.trim(), goalId: Number(goalId), plannedOn }),
       });
       setTitle('');
       await load();
@@ -48,14 +49,23 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
     setEditor({
       type: 'todo',
       target: todo,
-      values: { title: todo.title, status: todo.status, goalId: String(todo.goalId || '') },
+      values: {
+        title: todo.title,
+        plannedOn: todo.plannedOn || '',
+        status: todo.status,
+        goalId: String(todo.goalId || ''),
+      },
     });
   };
   const updateTodo = async (todo, status = todo.status) => {
     try {
       await request(`/todos/${todo.id}`, {
         method: 'PUT',
-        body: JSON.stringify({ title: todo.title, status }),
+        body: JSON.stringify({
+          title: todo.title,
+          status,
+          plannedOn: status === 'completed' ? null : todo.plannedOn,
+        }),
       });
       await load();
     } catch (error) {
@@ -117,6 +127,7 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
         body: JSON.stringify({
           title: values.title.trim(),
           status: values.status,
+          plannedOn: values.status === 'completed' ? null : values.plannedOn || null,
         }),
       });
       setEditor(null);

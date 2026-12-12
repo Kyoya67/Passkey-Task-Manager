@@ -37,6 +37,7 @@ type Todo struct {
 	Position    int64              `json:"position"`
 	GoalID      pgtype.Int8        `json:"goal_id"`
 	CompletedOn pgtype.Date        `json:"completed_on"`
+	PlannedOn   pgtype.Date        `json:"planned_on"`
 }
 
 type User struct {

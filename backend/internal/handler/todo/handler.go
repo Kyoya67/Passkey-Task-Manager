@@ -16,9 +16,9 @@ import (
 )
 
 type todoService interface {
-	Create(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error)
+	Create(context.Context, [16]byte, string, string, int64, ...time.Time) (sqlc.Todo, error)
 	List(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
-	Update(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
+	Update(context.Context, [16]byte, int64, string, string, ...time.Time) (sqlc.Todo, error)
 	Delete(context.Context, [16]byte, int64) error
 	Move(context.Context, [16]byte, int64, *int64) error
 	RecordCompleted(context.Context, [16]byte, time.Time) (int64, error)
@@ -26,6 +26,13 @@ type todoService interface {
 }
 
 type Handler struct{ service todoService }
+
+func optionalDate(d *openapi_types.Date) []time.Time {
+	if d == nil {
+		return nil
+	}
+	return []time.Time{d.Time}
+}
 
 func serviceUnavailable(c echo.Context, operation string) error {
 	c.Logger().Errorf("todo request failed: operation=%s stage=service", operation)
@@ -55,7 +62,7 @@ func (h *Handler) CreateTodo(c echo.Context) error {
 	if request.GoalId < 1 {
 		return c.NoContent(http.StatusBadRequest)
 	}
-	_, err := h.service.Create(c.Request().Context(), userID, request.Title, requestStatus(request.Status), request.GoalId)
+	_, err := h.service.Create(c.Request().Context(), userID, request.Title, requestStatus(request.Status), request.GoalId, optionalDate(request.PlannedOn)...)
 	if err != nil {
 		if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) || errors.Is(err, service.ErrInvalidGoal) {
 			return c.NoContent(http.StatusBadRequest)
@@ -107,7 +114,7 @@ func (h *Handler) UpdateTodo(c echo.Context, id openapi.TodoID) error {
 	if request.Status != nil && *request.Status == "" {
 		return c.NoContent(http.StatusBadRequest)
 	}
-	_, err := h.service.Update(c.Request().Context(), userID, id, request.Title, requestStatus(request.Status))
+	_, err := h.service.Update(c.Request().Context(), userID, id, request.Title, requestStatus(request.Status), optionalDate(request.PlannedOn)...)
 	if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) {
 		return c.NoContent(http.StatusBadRequest)
 	}
@@ -203,6 +210,9 @@ func toTodo(todo sqlc.Todo) openapi.Todo {
 	response := openapi.Todo{Id: todo.ID, Title: todo.Title, Status: openapi.TodoStatus(todo.Status), Position: todo.Position, CreatedAt: todo.CreatedAt.Time, UpdatedAt: todo.UpdatedAt.Time}
 	if todo.GoalID.Valid {
 		response.GoalId = &todo.GoalID.Int64
+	}
+	if todo.PlannedOn.Valid {
+		response.PlannedOn = &openapi_types.Date{Time: todo.PlannedOn.Time}
 	}
 	if todo.CompletedOn.Valid {
 		response.CompletedOn = &openapi_types.Date{Time: todo.CompletedOn.Time}

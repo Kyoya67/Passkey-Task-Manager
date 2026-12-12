@@ -37,8 +37,11 @@ export default function GoalPanel({ goals, todos, onCreate, onSelect, ...dialog 
         <GoalDialog
           {...dialog}
           recordedDates={todos
-            .filter((todo) => todo.goalId === dialog.editor.target?.id && todo.completedOn)
-            .map((todo) => todo.completedOn)}
+            .filter(
+              (todo) =>
+                todo.goalId === dialog.editor.target?.id && (todo.completedOn || todo.plannedOn)
+            )
+            .map((todo) => todo.completedOn || todo.plannedOn)}
         />
       )}
     </section>

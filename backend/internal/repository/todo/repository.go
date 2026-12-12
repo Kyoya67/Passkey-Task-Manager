@@ -107,8 +107,16 @@ func (r *Repository) Create(
 	userID [16]byte,
 	title, status string,
 	goalID int64,
+	planned ...time.Time,
 ) (sqlc.Todo, error) {
-	return r.queries.CreateTodo(ctx, sqlc.CreateTodoParams{Title: title, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, Status: status, GoalID: goalID})
+	return r.queries.CreateTodo(ctx, sqlc.CreateTodoParams{Title: title, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, Status: status, GoalID: goalID, PlannedOn: plannedDate(planned)})
+}
+
+func plannedDate(d []time.Time) pgtype.Date {
+	if len(d) == 0 {
+		return pgtype.Date{}
+	}
+	return pgtype.Date{Time: d[0], Valid: true}
 }
 
 func (r *Repository) List(ctx context.Context, userID [16]byte, title string, limit, offset int32) ([]sqlc.Todo, error) {
@@ -120,8 +128,8 @@ func (r *Repository) List(ctx context.Context, userID [16]byte, title string, li
 	})
 }
 
-func (r *Repository) Update(ctx context.Context, userID [16]byte, id int64, title, status string) (sqlc.Todo, error) {
-	return r.queries.UpdateTodo(ctx, sqlc.UpdateTodoParams{TodoID: id, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, Title: title, Status: status})
+func (r *Repository) Update(ctx context.Context, userID [16]byte, id int64, title, status string, planned ...time.Time) (sqlc.Todo, error) {
+	return r.queries.UpdateTodo(ctx, sqlc.UpdateTodoParams{TodoID: id, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, Title: title, Status: status, PlannedOn: plannedDate(planned)})
 }
 
 func (r *Repository) Delete(ctx context.Context, userID [16]byte, id int64) error {

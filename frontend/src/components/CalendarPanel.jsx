@@ -10,6 +10,11 @@ function CalendarTask({ event, onClick, onDragStart, onDragEnd }) {
       onDragEnd={onDragEnd}
       onClick={onClick}
     >
+      {event.type === 'todo_completed' && (
+        <span className="calendar-event-check" aria-hidden="true">
+          ✓
+        </span>
+      )}
       {event.title}
     </button>
   );

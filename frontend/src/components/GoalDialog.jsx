@@ -68,7 +68,7 @@ export default function GoalDialog({
           <small>
             {conflicts.length
               ? conflicts.join('、') +
-                ' の完了記録が期間外になります。' +
+                ' のタスクが期間外になります。' +
                 (early.length ? '開始日を' + early[0] + '以前にしてください。' : '') +
                 (late.length ? '期限を' + late[late.length - 1] + '以降にしてください。' : '')
               : '色と期間の変更は、過去のカレンダーにも反映されます。'}
@@ -84,6 +84,15 @@ export default function GoalDialog({
               placeholder="例：IAMのポリシーを復習"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+          <label>
+            達成予定日
+            <input
+              type="date"
+              name="plannedOn"
+              min={editor.target.startDate}
+              max={editor.target.dueDate}
             />
           </label>
           <button className="button primary">タスクを作成</button>

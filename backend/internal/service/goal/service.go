@@ -76,7 +76,11 @@ func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, name, c
 	if err != nil {
 		return sqlc.Goal{}, err
 	}
-	return s.repository.Update(ctx, userID, id, name, color, startDate, dueDate)
+	goal, err := s.repository.Update(ctx, userID, id, name, color, startDate, dueDate)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sqlc.Goal{}, ErrDateOutsidePeriod
+	}
+	return goal, err
 }
 
 func (s *Service) Delete(ctx context.Context, userID [16]byte, id int64) error {

@@ -61,6 +61,15 @@ export function TodoEditorModal({ editor, setEditor, onSubmit, onDelete }) {
           value={editor.values.title}
           onChange={(title) => setEditor({ ...editor, values: { ...editor.values, title } })}
         />
+        {editor.values.status !== 'completed' && (
+          <DateField
+            label="達成予定日"
+            value={editor.values.plannedOn || ''}
+            onChange={(plannedOn) =>
+              setEditor({ ...editor, values: { ...editor.values, plannedOn } })
+            }
+          />
+        )}
         <StatusField
           disabled={Boolean(editor.target.completedOn)}
           value={editor.values.status}

@@ -169,12 +169,12 @@ func (q *Queries) ListCalendarGoals(ctx context.Context, arg ListCalendarGoalsPa
 }
 
 const listCalendarTodoEvents = `-- name: ListCalendarTodoEvents :many
-SELECT todo.id AS todo_id, todo.completed_on AS event_date, todo.goal_id, todo.title
+SELECT todo.id AS todo_id, COALESCE(todo.completed_on, todo.planned_on)::date AS event_date, (todo.planned_on IS NOT NULL)::boolean AS planned, todo.goal_id, todo.title
 FROM todos AS todo
 WHERE todo.user_id = $1::uuid
-  AND todo.completed_on BETWEEN $2::date AND $3::date
+  AND COALESCE(todo.completed_on, todo.planned_on) BETWEEN $2::date AND $3::date
   AND todo.goal_id IS NOT NULL
-ORDER BY todo.completed_on, todo.goal_id, todo.id
+ORDER BY event_date, todo.goal_id, todo.id
 `
 
 type ListCalendarTodoEventsParams struct {
@@ -186,6 +186,7 @@ type ListCalendarTodoEventsParams struct {
 type ListCalendarTodoEventsRow struct {
 	TodoID    int64       `json:"todo_id"`
 	EventDate pgtype.Date `json:"event_date"`
+	Planned   bool        `json:"planned"`
 	GoalID    pgtype.Int8 `json:"goal_id"`
 	Title     string      `json:"title"`
 }
@@ -202,6 +203,7 @@ func (q *Queries) ListCalendarTodoEvents(ctx context.Context, arg ListCalendarTo
 		if err := rows.Scan(
 			&i.TodoID,
 			&i.EventDate,
+			&i.Planned,
 			&i.GoalID,
 			&i.Title,
 		); err != nil {
@@ -216,7 +218,7 @@ func (q *Queries) ListCalendarTodoEvents(ctx context.Context, arg ListCalendarTo
 }
 
 const listGoalTodos = `-- name: ListGoalTodos :many
-SELECT id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on
+SELECT id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on, planned_on
 FROM todos
 WHERE user_id = $1::uuid AND goal_id = $2
 ORDER BY status, position, id
@@ -246,6 +248,7 @@ func (q *Queries) ListGoalTodos(ctx context.Context, arg ListGoalTodosParams) ([
 			&i.Position,
 			&i.GoalID,
 			&i.CompletedOn,
+			&i.PlannedOn,
 		); err != nil {
 			return nil, err
 		}
@@ -346,7 +349,9 @@ UPDATE goals
 SET name = $1, color = $2,
     start_date = $3, due_date = $4,
     updated_at = NOW()
-WHERE id = $5 AND user_id = $6::uuid
+WHERE goals.id = $5 AND goals.user_id = $6::uuid
+  AND NOT EXISTS (SELECT 1 FROM todos t WHERE t.goal_id = goals.id
+      AND COALESCE(t.completed_on, t.planned_on) NOT BETWEEN $3::date AND $4::date)
 RETURNING id, user_id, name, color, start_date, due_date, created_at, updated_at
 `
 
@@ -392,7 +397,7 @@ WHERE todo.id = $3
   AND todo.user_id = goal.user_id
   AND todo.completed_on IS NOT NULL
   AND $2::date BETWEEN goal.start_date AND goal.due_date
-RETURNING todo.id, todo.title, todo.created_at, todo.updated_at, todo.user_id, todo.status, todo.position, todo.goal_id, todo.completed_on
+RETURNING todo.id, todo.title, todo.created_at, todo.updated_at, todo.user_id, todo.status, todo.position, todo.goal_id, todo.completed_on, todo.planned_on
 `
 
 type UpdateTodoCompletionParams struct {
@@ -420,6 +425,7 @@ func (q *Queries) UpdateTodoCompletion(ctx context.Context, arg UpdateTodoComple
 		&i.Position,
 		&i.GoalID,
 		&i.CompletedOn,
+		&i.PlannedOn,
 	)
 	return i, err
 }

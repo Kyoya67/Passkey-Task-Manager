@@ -224,6 +224,11 @@ body:has(.hero) {
 .calendar-event-link:hover {
   text-decoration: underline;
 }
+.calendar-event-check {
+  display: inline-block;
+  margin-right: 0.35rem;
+  font-weight: 800;
+}
 .goal-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

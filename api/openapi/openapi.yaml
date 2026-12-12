@@ -656,6 +656,7 @@ components:
           format: int64
           minimum: 1
           description: 所属する目標のID
+        plannedOn: {type: string, format: date, nullable: true}
         status:
           $ref: '#/components/schemas/TodoStatus'
 
@@ -708,6 +709,7 @@ components:
           format: int64
           nullable: true
 
+        plannedOn: {type: string, format: date, nullable: true}
         completedOn:
           type: string
           format: date
@@ -798,7 +800,7 @@ components:
         goalId: {type: integer, format: int64}
         type:
           type: string
-          enum: [todo_completed]
+          enum: [todo_completed, todo_planned]
         title: {type: string}
 
   responses:

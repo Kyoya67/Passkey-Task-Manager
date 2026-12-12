@@ -21,7 +21,7 @@ type fakeRepository struct {
 	updateCompletionFn func(context.Context, [16]byte, int64, string, time.Time) (sqlc.Todo, error)
 }
 
-func (f *fakeRepository) Create(ctx context.Context, userID [16]byte, title, status string, goalID int64) (sqlc.Todo, error) {
+func (f *fakeRepository) Create(ctx context.Context, userID [16]byte, title, status string, goalID int64, planned ...time.Time) (sqlc.Todo, error) {
 	return f.createFn(ctx, userID, title, status, goalID)
 }
 
@@ -29,7 +29,7 @@ func (f *fakeRepository) List(ctx context.Context, userID [16]byte, title string
 	return f.listFn(ctx, userID, title, limit, offset)
 }
 
-func (f *fakeRepository) Update(ctx context.Context, userID [16]byte, id int64, title, status string) (sqlc.Todo, error) {
+func (f *fakeRepository) Update(ctx context.Context, userID [16]byte, id int64, title, status string, planned ...time.Time) (sqlc.Todo, error) {
 	return f.updateFn(ctx, userID, id, title, status)
 }
 

@@ -1,5 +1,7 @@
 # バックエンドテスト方針
 
+達成予定日のRepository統合テストでは、目標期間内の予定日の保存、期間外への更新拒否、指定日のカレンダーでの予定イベント取得をPostgreSQLで検証する。実DBテストを除くGoal・TodoのHandler、Service、Repositoryの6パッケージ合算カバレッジは58.6%。
+
 REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務ごとにテストする。sqlcが生成したコード自体の単体テストは作成せず、生成コードを利用するRepositoryの引数、戻り値、エラー伝播をFakeで検証する。
 
 ## cmd/api

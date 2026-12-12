@@ -19,7 +19,9 @@ UPDATE goals
 SET name = sqlc.arg(name), color = sqlc.arg(color),
     start_date = sqlc.arg(start_date), due_date = sqlc.arg(due_date),
     updated_at = NOW()
-WHERE id = sqlc.arg(goal_id) AND user_id = sqlc.arg(owner_id)::uuid
+WHERE goals.id = sqlc.arg(goal_id) AND goals.user_id = sqlc.arg(owner_id)::uuid
+  AND NOT EXISTS (SELECT 1 FROM todos t WHERE t.goal_id = goals.id
+      AND COALESCE(t.completed_on, t.planned_on) NOT BETWEEN sqlc.arg(start_date)::date AND sqlc.arg(due_date)::date)
 RETURNING id, user_id, name, color, start_date, due_date, created_at, updated_at;
 
 -- name: DeleteGoal :exec
@@ -27,7 +29,7 @@ DELETE FROM goals
 WHERE id = sqlc.arg(goal_id) AND user_id = sqlc.arg(owner_id)::uuid;
 
 -- name: ListGoalTodos :many
-SELECT id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on
+SELECT id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on, planned_on
 FROM todos
 WHERE user_id = sqlc.arg(owner_id)::uuid AND goal_id = sqlc.arg(goal_id)
 ORDER BY status, position, id;
@@ -79,7 +81,7 @@ WHERE todo.id = sqlc.arg(todo_id)
   AND todo.user_id = goal.user_id
   AND todo.completed_on IS NOT NULL
   AND sqlc.arg(completed_on)::date BETWEEN goal.start_date AND goal.due_date
-RETURNING todo.id, todo.title, todo.created_at, todo.updated_at, todo.user_id, todo.status, todo.position, todo.goal_id, todo.completed_on;
+RETURNING todo.id, todo.title, todo.created_at, todo.updated_at, todo.user_id, todo.status, todo.position, todo.goal_id, todo.completed_on, todo.planned_on;
 
 -- name: ListCalendarGoals :many
 SELECT id, name, color, start_date, due_date
@@ -90,9 +92,9 @@ WHERE user_id = sqlc.arg(owner_id)::uuid
 ORDER BY start_date, due_date, id;
 
 -- name: ListCalendarTodoEvents :many
-SELECT todo.id AS todo_id, todo.completed_on AS event_date, todo.goal_id, todo.title
+SELECT todo.id AS todo_id, COALESCE(todo.completed_on, todo.planned_on)::date AS event_date, (todo.planned_on IS NOT NULL)::boolean AS planned, todo.goal_id, todo.title
 FROM todos AS todo
 WHERE todo.user_id = sqlc.arg(owner_id)::uuid
-  AND todo.completed_on BETWEEN sqlc.arg(month_start)::date AND sqlc.arg(month_end)::date
+  AND COALESCE(todo.completed_on, todo.planned_on) BETWEEN sqlc.arg(month_start)::date AND sqlc.arg(month_end)::date
   AND todo.goal_id IS NOT NULL
-ORDER BY todo.completed_on, todo.goal_id, todo.id;
+ORDER BY event_date, todo.goal_id, todo.id;

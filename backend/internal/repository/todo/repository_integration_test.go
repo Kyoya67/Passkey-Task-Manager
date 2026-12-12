@@ -51,6 +51,38 @@ func TestRepositoryIntegration(t *testing.T) {
 			}
 		}(owner)
 	}
+	t.Run("planned calendar event", func(t *testing.T) {
+		owner := pgtype.UUID{Bytes: ownerA, Valid: true}
+		var goalID int64
+		if err := pool.QueryRow(ctx, "INSERT INTO goals(user_id,name,color,start_date,due_date) VALUES ($1,'test','#ffffff','2026-12-01','2026-12-31') RETURNING id", owner).Scan(&goalID); err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if _, err := pool.Exec(ctx, "DELETE FROM goals WHERE id=$1", goalID); err != nil {
+				t.Errorf("cleanup goal: %v", err)
+			}
+		}()
+		day := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+		task, err := repository.Create(ctx, ownerA, "plan", StatusNotStarted, goalID, day)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if err := repository.Delete(ctx, ownerA, task.ID); err != nil {
+				t.Errorf("cleanup planned todo: %v", err)
+			}
+		}()
+		if !task.PlannedOn.Time.Equal(day) {
+			t.Fatal(task)
+		}
+		if _, err := repository.Update(ctx, ownerA, task.ID, "plan", StatusNotStarted, day.AddDate(0, 1, 0)); err == nil {
+			t.Fatal("accepted date outside goal")
+		}
+		rows, err := sqlc.New(pool).ListCalendarTodoEvents(ctx, sqlc.ListCalendarTodoEventsParams{OwnerID: owner, MonthStart: task.PlannedOn, MonthEnd: task.PlannedOn})
+		if err != nil || len(rows) != 1 || !rows[0].Planned || rows[0].TodoID != task.ID {
+			t.Fatalf("events=%v err=%v", rows, err)
+		}
+	})
 	title := "integration-test-" + time.Now().UTC().Format("20060102150405.000000000")
 
 	created, err := repository.Create(ctx, ownerA, title, StatusNotStarted, 0)
@@ -182,8 +214,8 @@ func TestRepositoryIntegration(t *testing.T) {
 	if err != nil || completed[0].ID != second.ID || completed[1].ID != created.ID {
 		t.Fatalf("reordered completed todos=%+v err=%v", completed, err)
 	}
-	if err := repository.Move(ctx, ownerA, created.ID, &second.ID); !errors.Is(err, ErrInvalidPosition) {
-		t.Fatalf("cross-status anchor must fail: %v", err)
+	if err := repository.Move(ctx, ownerA, created.ID, &second.ID); err != nil {
+		t.Fatalf("move between two completed tasks: %v", err)
 	}
 
 	if err := repository.Delete(ctx, ownerA, created.ID); err != nil {

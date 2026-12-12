@@ -171,14 +171,20 @@ function App() {
         events={calendar.events}
         goals={calendar.goals}
         onEventClick={(event) =>
-          setEditor({
-            type: 'completion',
-            target: { id: event.todoId, title: event.title, completedOn: event.date },
-            values: { title: event.title, completedOn: event.date },
-          })
+          event.type === 'todo_planned'
+            ? editTodo(todos.find((todo) => todo.id === event.todoId))
+            : setEditor({
+                type: 'completion',
+                target: { id: event.todoId, title: event.title, completedOn: event.date },
+                values: { title: event.title, completedOn: event.date },
+              })
         }
         onEventMove={(event, date) => {
-          if (event && event.date !== date) moveCompletion(event, date);
+          if (!event || event.date === date) return;
+          if (event.type === 'todo_planned') {
+            const todo = todos.find((item) => item.id === event.todoId);
+            if (todo) updateTodo({ ...todo, plannedOn: date });
+          } else moveCompletion(event, date);
         }}
       />
       <GoalPanel
