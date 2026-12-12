@@ -22,22 +22,24 @@ import (
 var testUserID = [16]byte{1}
 
 type fakeService struct {
-	createFn func(context.Context, [16]byte, string, string) (sqlc.Todo, error)
-	listFn   func(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
-	updateFn func(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
-	deleteFn func(context.Context, [16]byte, int64) error
-	moveFn   func(context.Context, [16]byte, int64, *int64) error
+	createFn           func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error)
+	listFn             func(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
+	updateFn           func(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
+	deleteFn           func(context.Context, [16]byte, int64) error
+	moveFn             func(context.Context, [16]byte, int64, *int64) error
+	recordCompletedFn  func(context.Context, [16]byte, time.Time) (int64, error)
+	updateCompletionFn func(context.Context, [16]byte, int64, string, time.Time) (sqlc.Todo, error)
 }
 
-func (f *fakeService) Create(ctx context.Context, userID [16]byte, title, status string) (sqlc.Todo, error) {
-	return f.createFn(ctx, userID, title, status)
+func (f *fakeService) Create(ctx context.Context, userID [16]byte, title, status string, goalID int64, planned ...time.Time) (sqlc.Todo, error) {
+	return f.createFn(ctx, userID, title, status, goalID)
 }
 
 func (f *fakeService) List(ctx context.Context, userID [16]byte, title string, limit, offset int32) ([]sqlc.Todo, error) {
 	return f.listFn(ctx, userID, title, limit, offset)
 }
 
-func (f *fakeService) Update(ctx context.Context, userID [16]byte, id int64, title, status string) (sqlc.Todo, error) {
+func (f *fakeService) Update(ctx context.Context, userID [16]byte, id int64, title, status string, planned ...time.Time) (sqlc.Todo, error) {
 	return f.updateFn(ctx, userID, id, title, status)
 }
 
@@ -50,6 +52,19 @@ func (f *fakeService) Move(ctx context.Context, userID [16]byte, id int64, befor
 		return nil
 	}
 	return f.moveFn(ctx, userID, id, beforeID)
+}
+
+func (f *fakeService) RecordCompleted(ctx context.Context, userID [16]byte, date time.Time) (int64, error) {
+	if f.recordCompletedFn == nil {
+		return 0, nil
+	}
+	return f.recordCompletedFn(ctx, userID, date)
+}
+func (f *fakeService) UpdateCompletion(ctx context.Context, userID [16]byte, id int64, title string, date time.Time) (sqlc.Todo, error) {
+	if f.updateCompletionFn == nil {
+		return sqlc.Todo{}, nil
+	}
+	return f.updateCompletionFn(ctx, userID, id, title, date)
 }
 
 func newHandlerContext(method, target, body string) (echo.Context, *httptest.ResponseRecorder) {
@@ -71,6 +86,31 @@ func TestHandlerGetHealth(t *testing.T) {
 	if response.Code != http.StatusOK || response.Body.String() != `{"status":"ok"}
 ` {
 		t.Fatalf("status=%d body=%q", response.Code, response.Body.String())
+	}
+}
+
+func TestHandlerCompletionEndpoints(t *testing.T) {
+	h := NewHandler(&fakeService{
+		recordCompletedFn: func(_ context.Context, id [16]byte, d time.Time) (int64, error) {
+			if id != testUserID || d.IsZero() {
+				t.Fatal("record arguments")
+			}
+			return 2, nil
+		},
+		updateCompletionFn: func(_ context.Context, id [16]byte, todoID int64, title string, d time.Time) (sqlc.Todo, error) {
+			if id != testUserID || todoID != 3 || title != "updated" || d.IsZero() {
+				t.Fatal("completion arguments")
+			}
+			return sqlc.Todo{ID: todoID, Title: title}, nil
+		},
+	})
+	c, w := newHandlerContext(http.MethodPost, "/todos/complete", "")
+	if err := h.RecordCompletedTodos(c); err != nil || w.Code != http.StatusOK {
+		t.Fatalf("record err=%v status=%d", err, w.Code)
+	}
+	c, w = newHandlerContext(http.MethodPut, "/todos/3/completion", `{"title":"updated","completedOn":"2026-12-11"}`)
+	if err := h.UpdateTodoCompletion(c, 3); err != nil || w.Code != http.StatusOK {
+		t.Fatalf("update err=%v status=%d", err, w.Code)
 	}
 }
 
@@ -98,13 +138,13 @@ func TestHandlerRejectsMissingAuthenticatedUser(t *testing.T) {
 
 func TestHandlerCreate(t *testing.T) {
 	t.Run("passes status", func(t *testing.T) {
-		handler := NewHandler(&fakeService{createFn: func(_ context.Context, _ [16]byte, _, status string) (sqlc.Todo, error) {
+		handler := NewHandler(&fakeService{createFn: func(_ context.Context, _ [16]byte, _, status string, _ int64) (sqlc.Todo, error) {
 			if status != StatusCompleted {
 				t.Fatalf("status=%q", status)
 			}
 			return sqlc.Todo{Status: status}, nil
 		}})
-		ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo","status":"completed"}`)
+		ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo","status":"completed","goalId":1}`)
 		if err := handler.CreateTodo(ctx); err != nil || response.Code != http.StatusNoContent {
 			t.Fatalf("err=%v code=%d", err, response.Code)
 		}
@@ -114,13 +154,13 @@ func TestHandlerCreate(t *testing.T) {
 	})
 	t.Run("rejects empty status", func(t *testing.T) {
 		handler := NewHandler(&fakeService{})
-		ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo","status":""}`)
+		ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo","status":"","goalId":1}`)
 		if err := handler.CreateTodo(ctx); err != nil || response.Code != http.StatusBadRequest {
 			t.Fatalf("err=%v code=%d", err, response.Code)
 		}
 	})
 	t.Run("returns bad request for invalid JSON", func(t *testing.T) {
-		handler := NewHandler(&fakeService{createFn: func(context.Context, [16]byte, string, string) (sqlc.Todo, error) { return sqlc.Todo{}, nil }})
+		handler := NewHandler(&fakeService{createFn: func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error) { return sqlc.Todo{}, nil }})
 		ctx, response := newHandlerContext(http.MethodPost, "/todos", "{")
 		if err := handler.CreateTodo(ctx); err != nil {
 			t.Fatal(err)
@@ -141,13 +181,13 @@ func TestHandlerCreate(t *testing.T) {
 		{name: "success", err: nil, want: http.StatusNoContent},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			handler := NewHandler(&fakeService{createFn: func(_ context.Context, userID [16]byte, title, status string) (sqlc.Todo, error) {
+			handler := NewHandler(&fakeService{createFn: func(_ context.Context, userID [16]byte, title, status string, _ int64) (sqlc.Todo, error) {
 				if userID != testUserID || title != "todo" {
 					t.Fatalf("user=%v title=%q", userID, title)
 				}
 				return sqlc.Todo{Title: title, Status: StatusNotStarted}, test.err
 			}})
-			ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo"}`)
+			ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo","goalId":1}`)
 			if err := handler.CreateTodo(ctx); err != nil {
 				t.Fatal(err)
 			}
@@ -256,7 +296,7 @@ func TestHandlerMove(t *testing.T) {
 		return nil
 	}})
 	ctx, response := newHandlerContext(http.MethodPut, "/todos/1/position", `{"beforeId":2}`)
-	if err := handler.MoveTodo(ctx, 1); err != nil || response.Code != http.StatusNoContent || response.Body.Len() != 0 {
+	if err := handler.ReorderTodo(ctx, 1); err != nil || response.Code != http.StatusNoContent || response.Body.Len() != 0 {
 		t.Fatalf("err=%v status=%d body=%q", err, response.Code, response.Body.String())
 	}
 	for _, tc := range []struct {
@@ -271,7 +311,7 @@ func TestHandlerMove(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h := NewHandler(&fakeService{moveFn: func(context.Context, [16]byte, int64, *int64) error { return tc.err }})
 			ctx, response := newHandlerContext(http.MethodPut, "/todos/1/position", `{}`)
-			if err := h.MoveTodo(ctx, 1); err != nil || response.Code != tc.want {
+			if err := h.ReorderTodo(ctx, 1); err != nil || response.Code != tc.want {
 				t.Fatalf("err=%v status=%d", err, response.Code)
 			}
 		})
@@ -281,7 +321,7 @@ func TestHandlerMove(t *testing.T) {
 func TestHandlerServiceFailureLogging(t *testing.T) {
 	privateErr := errors.New("private SQL detail")
 	service := &fakeService{
-		createFn: func(context.Context, [16]byte, string, string) (sqlc.Todo, error) {
+		createFn: func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error) {
 			return sqlc.Todo{}, privateErr
 		},
 		listFn: func(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error) {
@@ -297,7 +337,7 @@ func TestHandlerServiceFailureLogging(t *testing.T) {
 		operation, method, target, body string
 		call                            func(echo.Context) error
 	}{
-		{"create", http.MethodPost, "/todos", `{"title":"private title"}`, handler.CreateTodo},
+		{"create", http.MethodPost, "/todos", `{"title":"private title","goalId":1}`, handler.CreateTodo},
 		{"list", http.MethodGet, "/todos", "", func(c echo.Context) error { return handler.ListTodos(c, openapi.ListTodosParams{}) }},
 		{"update", http.MethodPut, "/todos/1", `{"title":"private title"}`, func(c echo.Context) error { return handler.UpdateTodo(c, 1) }},
 		{"delete", http.MethodDelete, "/todos/1", "", func(c echo.Context) error { return handler.DeleteTodo(c, 1) }},
@@ -319,5 +359,18 @@ func TestHandlerServiceFailureLogging(t *testing.T) {
 				t.Fatalf("sensitive data leaked to logs: %q", logs.String())
 			}
 		})
+	}
+}
+
+func TestToTodoBoardFields(t *testing.T) {
+	date := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
+	task := sqlc.Todo{GoalID: pgtype.Int8{Int64: 42, Valid: true}, CompletedOn: pgtype.Date{Time: date, Valid: true}}
+	got := toTodo(task)
+	if got.GoalId == nil || *got.GoalId != 42 || got.CompletedOn == nil || !got.CompletedOn.Equal(date) {
+		t.Fatalf("unexpected board fields: %+v", got)
+	}
+	empty := toTodo(sqlc.Todo{})
+	if empty.GoalId != nil || empty.CompletedOn != nil {
+		t.Fatalf("unexpected optional values: %+v", empty)
 	}
 }

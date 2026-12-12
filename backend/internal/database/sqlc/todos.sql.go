@@ -13,23 +13,34 @@ import (
 
 const createTodo = `-- name: CreateTodo :one
 INSERT INTO todos (
-    title, user_id, status, position
-) VALUES (
+    title, user_id, status, position, goal_id, planned_on
+) SELECT
     $1, $2::uuid, $3,
     (SELECT COALESCE(MAX(position), 0) + 1 FROM todos
-     WHERE user_id = $2::uuid AND status = $3)
-)
-RETURNING id, title, created_at, updated_at, user_id, status, position
+     WHERE user_id = $2::uuid AND status = $3),
+    NULLIF($4::bigint, 0), $5::date
+FROM (VALUES (1)) AS seed(n)
+LEFT JOIN goals g ON g.id = $4::bigint AND g.user_id = $2::uuid
+WHERE ($5::date IS NULL OR ($3::text <> 'completed' AND $5::date BETWEEN g.start_date AND g.due_date))
+RETURNING id, title, created_at, updated_at, user_id, status, position, goal_id, completed_on, planned_on
 `
 
 type CreateTodoParams struct {
-	Title   string      `json:"title"`
-	OwnerID pgtype.UUID `json:"owner_id"`
-	Status  string      `json:"status"`
+	Title     string      `json:"title"`
+	OwnerID   pgtype.UUID `json:"owner_id"`
+	Status    string      `json:"status"`
+	GoalID    int64       `json:"goal_id"`
+	PlannedOn pgtype.Date `json:"planned_on"`
 }
 
 func (q *Queries) CreateTodo(ctx context.Context, arg CreateTodoParams) (Todo, error) {
-	row := q.db.QueryRow(ctx, createTodo, arg.Title, arg.OwnerID, arg.Status)
+	row := q.db.QueryRow(ctx, createTodo,
+		arg.Title,
+		arg.OwnerID,
+		arg.Status,
+		arg.GoalID,
+		arg.PlannedOn,
+	)
 	var i Todo
 	err := row.Scan(
 		&i.ID,
@@ -39,6 +50,9 @@ func (q *Queries) CreateTodo(ctx context.Context, arg CreateTodoParams) (Todo, e
 		&i.UserID,
 		&i.Status,
 		&i.Position,
+		&i.GoalID,
+		&i.CompletedOn,
+		&i.PlannedOn,
 	)
 	return i, err
 }
@@ -69,7 +83,9 @@ SELECT
     updated_at,
     user_id,
     status,
-    position
+    position,
+    goal_id,
+    completed_on, planned_on
 FROM todos
 WHERE user_id = $1::uuid
   AND title ILIKE '%' || $2::text || '%'
@@ -107,6 +123,9 @@ func (q *Queries) ListTodos(ctx context.Context, arg ListTodosParams) ([]Todo, e
 			&i.UserID,
 			&i.Status,
 			&i.Position,
+			&i.GoalID,
+			&i.CompletedOn,
+			&i.PlannedOn,
 		); err != nil {
 			return nil, err
 		}
@@ -128,16 +147,20 @@ SET
                 AND other.status = COALESCE(NULLIF($2::text, ''), target.status))
         ELSE target.position END,
     status = COALESCE(NULLIF($2::text, ''), target.status),
+    completed_on = CASE WHEN $2::text = 'in_progress' THEN NULL ELSE target.completed_on END,
+    planned_on = CASE WHEN $2::text = 'completed' THEN NULL ELSE $4::date END,
     updated_at = NOW()
-WHERE target.id = $4 AND target.user_id = $3::uuid
-RETURNING target.id, target.title, target.created_at, target.updated_at, target.user_id, target.status, target.position
+WHERE target.id = $5 AND target.user_id = $3::uuid
+AND ($4::date IS NULL OR EXISTS (SELECT 1 FROM goals g WHERE g.id = target.goal_id AND g.user_id = target.user_id AND $4::date BETWEEN g.start_date AND g.due_date))
+RETURNING target.id, target.title, target.created_at, target.updated_at, target.user_id, target.status, target.position, target.goal_id, target.completed_on, target.planned_on
 `
 
 type UpdateTodoParams struct {
-	Title   string      `json:"title"`
-	Status  string      `json:"status"`
-	OwnerID pgtype.UUID `json:"owner_id"`
-	TodoID  int64       `json:"todo_id"`
+	Title     string      `json:"title"`
+	Status    string      `json:"status"`
+	OwnerID   pgtype.UUID `json:"owner_id"`
+	PlannedOn pgtype.Date `json:"planned_on"`
+	TodoID    int64       `json:"todo_id"`
 }
 
 func (q *Queries) UpdateTodo(ctx context.Context, arg UpdateTodoParams) (Todo, error) {
@@ -145,6 +168,7 @@ func (q *Queries) UpdateTodo(ctx context.Context, arg UpdateTodoParams) (Todo, e
 		arg.Title,
 		arg.Status,
 		arg.OwnerID,
+		arg.PlannedOn,
 		arg.TodoID,
 	)
 	var i Todo
@@ -156,6 +180,9 @@ func (q *Queries) UpdateTodo(ctx context.Context, arg UpdateTodoParams) (Todo, e
 		&i.UserID,
 		&i.Status,
 		&i.Position,
+		&i.GoalID,
+		&i.CompletedOn,
+		&i.PlannedOn,
 	)
 	return i, err
 }

@@ -11,10 +11,11 @@ import (
 )
 
 type fakeTodoQueries struct {
-	createFn func(context.Context, sqlc.CreateTodoParams) (sqlc.Todo, error)
-	listFn   func(context.Context, sqlc.ListTodosParams) ([]sqlc.Todo, error)
-	updateFn func(context.Context, sqlc.UpdateTodoParams) (sqlc.Todo, error)
-	deleteFn func(context.Context, sqlc.DeleteTodoParams) (int64, error)
+	createFn           func(context.Context, sqlc.CreateTodoParams) (sqlc.Todo, error)
+	listFn             func(context.Context, sqlc.ListTodosParams) ([]sqlc.Todo, error)
+	updateFn           func(context.Context, sqlc.UpdateTodoParams) (sqlc.Todo, error)
+	deleteFn           func(context.Context, sqlc.DeleteTodoParams) (int64, error)
+	updateCompletionFn func(context.Context, sqlc.UpdateTodoCompletionParams) (sqlc.Todo, error)
 }
 
 func (f *fakeTodoQueries) CreateTodo(ctx context.Context, params sqlc.CreateTodoParams) (sqlc.Todo, error) {
@@ -31,6 +32,13 @@ func (f *fakeTodoQueries) UpdateTodo(ctx context.Context, params sqlc.UpdateTodo
 
 func (f *fakeTodoQueries) DeleteTodo(ctx context.Context, params sqlc.DeleteTodoParams) (int64, error) {
 	return f.deleteFn(ctx, params)
+}
+
+func (f *fakeTodoQueries) UpdateTodoCompletion(ctx context.Context, params sqlc.UpdateTodoCompletionParams) (sqlc.Todo, error) {
+	if f.updateCompletionFn == nil {
+		return sqlc.Todo{}, nil
+	}
+	return f.updateCompletionFn(ctx, params)
 }
 
 func TestRepository(t *testing.T) {
@@ -64,7 +72,7 @@ func TestRepository(t *testing.T) {
 	}
 	repository := NewRepository(queries, nil)
 
-	created, err := repository.Create(context.Background(), testUserID, "create", StatusNotStarted)
+	created, err := repository.Create(context.Background(), testUserID, "create", StatusNotStarted, 1)
 	if err != nil || created.Title != "create" {
 		t.Fatalf("created=%+v err=%v", created, err)
 	}
@@ -81,7 +89,7 @@ func TestRepository(t *testing.T) {
 	}
 
 	queries.createFn = func(context.Context, sqlc.CreateTodoParams) (sqlc.Todo, error) { return sqlc.Todo{}, wantErr }
-	if _, err := repository.Create(context.Background(), testUserID, "error", StatusNotStarted); !errors.Is(err, wantErr) {
+	if _, err := repository.Create(context.Background(), testUserID, "error", StatusNotStarted, 1); !errors.Is(err, wantErr) {
 		t.Fatalf("create err=%v", err)
 	}
 }

@@ -13,12 +13,15 @@ import (
 	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/database"
 	sqlc "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/database/sqlc"
 	authHandler "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/handler/auth"
+	goalHandler "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/handler/goal"
 	todoHandler "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/handler/todo"
 	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/middleware"
 	authRepository "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/repository/auth"
+	goalRepository "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/repository/goal"
 	todoRepository "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/repository/todo"
 	"github.com/Kyoya67/Passkey-Task-Manager/backend/internal/router"
 	authService "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/auth"
+	goalService "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/goal"
 	todoService "github.com/Kyoya67/Passkey-Task-Manager/backend/internal/service/todo"
 )
 
@@ -40,6 +43,9 @@ func main() {
 	todoRepositoryInstance := todoRepository.NewRepository(queries, pool)
 	todoServiceInstance := todoService.NewService(todoRepositoryInstance)
 	todoHandlerInstance := todoHandler.NewHandler(todoServiceInstance)
+	goalRepositoryInstance := goalRepository.NewRepository(queries)
+	goalServiceInstance := goalService.NewService(goalRepositoryInstance)
+	goalHandlerInstance := goalHandler.NewHandler(goalServiceInstance)
 
 	redisOptions := &redis.Options{Addr: cfg.RedisAddress}
 	if cfg.RedisTLS {
@@ -82,6 +88,6 @@ func main() {
 	e.Use(middleware.RequireTodoOrigin(cfg.CSRFAllowedOrigins))
 	e.Use(middleware.RequireTodoSession(sessionStore))
 	e.Use(middleware.AuthRateLimit(redisClient, cfg.WebAuthnRPID == "localhost"))
-	router.Register(e, todoHandlerInstance, authHandlerInstance)
+	router.Register(e, todoHandlerInstance, authHandlerInstance, goalHandlerInstance)
 	e.Logger.Fatal(e.Start(":" + cfg.AppPort))
 }

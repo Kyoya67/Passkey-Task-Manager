@@ -15,6 +15,8 @@ tags:
     description: パスキー登録・ログイン・ログアウト
   - name: todos
     description: タスク管理
+  - name: goals
+    description: 目標・活動履歴管理
   - name: health
     description: ヘルスチェック
 
@@ -217,7 +219,7 @@ paths:
       security:
         - todoSession: []
       summary: タスクのタイトル・状態を更新
-      description: ログイン中のユーザーが所有するタスクのみ更新する。他人のタスクは404を返す
+      description: ログイン中のユーザーが所有するタスクのみ更新する。他人のタスクは404を返す。記録済みタスクを進行中に戻すと完了記録日を解除する。
       operationId: updateTodo
       parameters:
         - $ref: '#/components/parameters/TodoID'
@@ -273,7 +275,7 @@ paths:
         - todoSession: []
       summary: 同じ状態のタスクを並べ替える
       description: 未着手・進行中・完了の各状態内で並べ替えられる。beforeIdを指定するとそのタスクの直前へ、省略またはnullの場合は状態内の末尾へ移動する。別の状態のタスクは指定できない
-      operationId: moveTodo
+      operationId: reorderTodo
       parameters:
         - $ref: '#/components/parameters/TodoID'
       requestBody:
@@ -281,7 +283,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MoveTodoRequest'
+              $ref: '#/components/schemas/ReorderTodoRequest'
       responses:
         '204':
           description: 並び順を更新した
@@ -296,6 +298,139 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /goals:
+    post:
+      tags: [goals]
+      security: [{todoSession: []}]
+      summary: 目標を作成
+      operationId: createGoal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GoalRequest'}
+      responses:
+        '201':
+          description: 目標を作成した
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Goal'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+    get:
+      tags: [goals]
+      security: [{todoSession: []}]
+      summary: 目標一覧を取得
+      operationId: listGoals
+      responses:
+        '200':
+          description: 目標一覧を取得した
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GoalListResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+
+  /goals/{id}:
+    parameters:
+      - $ref: '#/components/parameters/GoalID'
+    put:
+      tags: [goals]
+      security: [{todoSession: []}]
+      summary: 目標を編集
+      operationId: updateGoal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GoalRequest'}
+      responses:
+        '200':
+          description: 目標を更新した
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Goal'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+    delete:
+      tags: [goals]
+      security: [{todoSession: []}]
+      summary: 目標を削除
+      operationId: deleteGoal
+      responses:
+        '204': {description: 目標を削除した}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: タスクが紐づいているため削除できない}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+
+  /todos/complete:
+    post:
+      tags: [todos]
+      security: [{todoSession: []}]
+      summary: 完了タスクを一括記録
+      operationId: recordCompletedTodos
+      responses:
+        '200':
+          description: 完了タスクを記録した
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecordCompletedTodosResponse'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+
+  /todos/{id}/completion:
+    parameters:
+      - $ref: '#/components/parameters/TodoID'
+    put:
+      tags: [todos]
+      security: [{todoSession: []}]
+      summary: 記録済みタスクを編集
+      operationId: updateTodoCompletion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TodoCompletionRequest'}
+      responses:
+        '200':
+          description: 記録済みタスクを更新した
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Todo'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+
+  /calendar:
+    get:
+      tags: [goals]
+      security: [{todoSession: []}]
+      summary: 月別活動カレンダーを取得
+      operationId: getCalendar
+      parameters:
+        - name: month
+          in: query
+          required: true
+          description: 表示する月。YYYY-MM形式
+          schema:
+            type: string
+            pattern: '^\\d{4}-\\d{2}$'
+      responses:
+        '200':
+          description: 活動カレンダーを取得した
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalendarResponse'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+
 components:
   securitySchemes:
     todoSession:
@@ -304,6 +439,16 @@ components:
       name: todo_session
 
   parameters:
+    GoalID:
+      name: id
+      in: path
+      required: true
+      description: 目標のID
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
     TodoID:
       name: id
       in: path
@@ -499,16 +644,23 @@ components:
       type: object
       required:
         - title
+        - goalId
       properties:
         title:
           type: string
           minLength: 1
           description: タスクのタイトル
           example: 買い物をする
+        goalId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 所属する目標のID
+        plannedOn: {type: string, format: date, nullable: true}
         status:
           $ref: '#/components/schemas/TodoStatus'
 
-    MoveTodoRequest:
+    ReorderTodoRequest:
       type: object
       properties:
         beforeId:
@@ -552,6 +704,16 @@ components:
         updatedAt:
           type: string
           format: date-time
+        goalId:
+          type: integer
+          format: int64
+          nullable: true
+
+        plannedOn: {type: string, format: date, nullable: true}
+        completedOn:
+          type: string
+          format: date
+          nullable: true
 
     TodoListResponse:
       type: object
@@ -562,6 +724,84 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Todo'
+
+    GoalRequest:
+      type: object
+      required: [name, color, startDate, dueDate]
+      properties:
+        name: {type: string, minLength: 1}
+        color: {type: string, minLength: 1}
+        startDate: {type: string, format: date}
+        dueDate: {type: string, format: date}
+
+    Goal:
+      type: object
+      required: [id, name, color, startDate, dueDate, createdAt, updatedAt]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        color: {type: string}
+        startDate: {type: string, format: date}
+        dueDate: {type: string, format: date}
+        achievedOn: {type: string, format: date, nullable: true}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+
+    GoalListResponse:
+      type: object
+      required: [goals]
+      properties:
+        goals:
+          type: array
+          items: {$ref: '#/components/schemas/Goal'}
+
+    TodoCompletionRequest:
+      type: object
+      required: [title, completedOn]
+      properties:
+        title: {type: string, minLength: 1}
+        completedOn: {type: string, format: date}
+
+    RecordCompletedTodosResponse:
+      type: object
+      required: [recordedCount, recordedOn]
+      properties:
+        recordedCount: {type: integer, format: int32, minimum: 0}
+        recordedOn: {type: string, format: date}
+
+    CalendarResponse:
+      type: object
+      required: [month, goals, events]
+      properties:
+        month: {type: string, pattern: '^\\d{4}-\\d{2}$'}
+        goals:
+          type: array
+          items: {$ref: '#/components/schemas/CalendarGoal'}
+        events:
+          type: array
+          items: {$ref: '#/components/schemas/CalendarEvent'}
+
+    CalendarGoal:
+      type: object
+      required: [goalId, name, color, startDate, dueDate]
+      properties:
+        goalId: {type: integer, format: int64}
+        name: {type: string}
+        color: {type: string}
+        startDate: {type: string, format: date}
+        dueDate: {type: string, format: date}
+
+    CalendarEvent:
+      type: object
+      required: [todoId, date, goalId, type, title]
+      properties:
+        todoId: {type: integer, format: int64}
+        date: {type: string, format: date}
+        goalId: {type: integer, format: int64}
+        type:
+          type: string
+          enum: [todo_completed, todo_planned]
+        title: {type: string}
 
   responses:
     BadRequest:

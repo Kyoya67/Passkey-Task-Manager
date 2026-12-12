@@ -8,6 +8,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Goal struct {
+	ID        int64              `json:"id"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	Name      string             `json:"name"`
+	Color     string             `json:"color"`
+	StartDate pgtype.Date        `json:"start_date"`
+	DueDate   pgtype.Date        `json:"due_date"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
 type PasskeyCredential struct {
 	CredentialID   []byte             `json:"credential_id"`
 	UserID         pgtype.UUID        `json:"user_id"`
@@ -17,13 +28,16 @@ type PasskeyCredential struct {
 }
 
 type Todo struct {
-	ID        int64              `json:"id"`
-	Title     string             `json:"title"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-	UserID    pgtype.UUID        `json:"user_id"`
-	Status    string             `json:"status"`
-	Position  int64              `json:"position"`
+	ID          int64              `json:"id"`
+	Title       string             `json:"title"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	Status      string             `json:"status"`
+	Position    int64              `json:"position"`
+	GoalID      pgtype.Int8        `json:"goal_id"`
+	CompletedOn pgtype.Date        `json:"completed_on"`
+	PlannedOn   pgtype.Date        `json:"planned_on"`
 }
 
 type User struct {

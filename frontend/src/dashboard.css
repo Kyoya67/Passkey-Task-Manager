@@ -1,0 +1,436 @@
+@import '../style.css' layer(legacy);
+
+:root {
+  --panel: #eff9fb;
+  --tile: white;
+  --line: #d6e6e8;
+  --column: #e5f1f3;
+  --day: #ecf5f7;
+  --ink: #11251e;
+  --muted: #50665e;
+  --mint: #dff5e9;
+  --accent: #166954;
+  --secondary: #e1efe8;
+  --page: linear-gradient(105deg, #e1f5ed, #deebfa);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --panel: #172b2e;
+  --tile: #223a38;
+  --line: #304a4a;
+  --column: #1c3134;
+  --day: #1b2c32;
+  --ink: #e8f4ef;
+  --muted: #b0c5bd;
+  --mint: #23463b;
+  --secondary: #29483f;
+  --page: linear-gradient(105deg, #10251e, #102336);
+}
+body:has(.hero) {
+  background: var(--page);
+  color: var(--ink);
+}
+.shell:has(.hero) {
+  width: min(100%, 1600px);
+  padding: 24px 20px 20px;
+  display: grid;
+  gap: 16px;
+}
+.hero {
+  padding: 4px 0 8px;
+}
+.hero-top {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+}
+.shell:has(.hero) .panel {
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 22px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.hero .theme-toggle,
+.cal-head button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--tile);
+  color: var(--ink);
+  box-shadow: none;
+  cursor: pointer;
+}
+.shell:has(.hero) .primary {
+  background: var(--accent);
+  color: white;
+}
+.shell:has(.hero) .secondary {
+  background: var(--secondary);
+  color: var(--ink);
+}
+.shell:has(.hero) .eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  margin: 0;
+  color: var(--muted);
+}
+.shell:has(.hero) .list-panel {
+  margin: 0;
+}
+.shell:has(.hero) .button {
+  border-radius: 5px;
+  padding: 10px 16px;
+}
+.list-header,
+.cal-head {
+  margin-bottom: 14px;
+}
+.cal-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.cal-head > button {
+  justify-self: end;
+}
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 22px;
+}
+.calendar-scroll {
+  overflow-x: auto;
+}
+.month-grid {
+  min-width: 550px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.weekdays,
+.daynums,
+.lane {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.weekdays {
+  background: var(--mint);
+  text-align: center;
+  padding: 4px;
+  font-size: 13px;
+}
+.calendar-drop-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  pointer-events: none;
+}
+.calendar-drop-grid > div {
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.calendar-drop-grid > div:hover {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.week {
+  position: relative;
+  min-height: 78px;
+  padding-bottom: 6px;
+  border-top: 1px solid var(--line);
+  background-color: var(--day);
+  background-image: linear-gradient(to right, transparent calc(100% - 1px), var(--line) 1px);
+  background-size: calc(100% / 7) 100%;
+}
+.daynums b {
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.lane {
+  align-items: center;
+  margin: 3px 0;
+  min-height: 15px;
+  position: relative;
+}
+.period,
+.lane small {
+  grid-row: 1;
+  margin-inline: 3px;
+  border-radius: 6px;
+}
+.period {
+  height: 10px;
+  background: var(--goal);
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 6px;
+}
+.lane small {
+  z-index: 1;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lane small span {
+  display: block;
+}
+.calendar-date-target.has-events {
+  z-index: 1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0 3px;
+}
+.calendar-event-link {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--goal);
+  background: color-mix(in srgb, var(--goal) 28%, var(--tile));
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+  margin: 0;
+  border-radius: 5px;
+  line-height: 1.3;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--goal) 14%, transparent);
+}
+.calendar-event-link + .calendar-event-link {
+  border-top: 1px solid var(--goal);
+  padding-top: 8px;
+}
+.calendar-event-link:hover {
+  text-decoration: underline;
+}
+.calendar-event-check {
+  display: inline-block;
+  margin-right: 0.35rem;
+  font-weight: 800;
+}
+.goal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.goal-tile,
+.todo {
+  background: var(--tile);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: none;
+}
+.goal-tile {
+  font: inherit;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.goal-tile strong {
+  overflow-wrap: anywhere;
+}
+.goal-tile i {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-radius: 4px;
+}
+.goal-tile small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.goal-tile b {
+  float: right;
+  color: var(--ink);
+}
+.goal-tile progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--line);
+  color: #149765;
+}
+.goal-tile progress::-webkit-progress-bar {
+  background: var(--line);
+  border-radius: 6px;
+}
+.goal-tile progress::-webkit-progress-value {
+  background: #149765;
+  border-radius: 6px;
+}
+.goal-tile progress::-moz-progress-bar {
+  background: #149765;
+}
+.task-search {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  margin: 12px;
+}
+.task-search input,
+.edit-modal :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  background: var(--tile);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+  font: inherit;
+}
+.kanban-board {
+  gap: 12px;
+}
+.kanban-column {
+  background: var(--column);
+  border: 0;
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: none;
+}
+.column-heading {
+  min-height: 40px;
+  margin-bottom: 5px;
+}
+.column-heading small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.todo summary {
+  cursor: pointer;
+  list-style: none;
+}
+.todo summary::-webkit-details-marker {
+  display: none;
+}
+.todo summary strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.task-tag {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 4px;
+  padding: 1px 6px;
+  color: #14231c;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.todo-actions {
+  margin-top: 8px;
+}
+.shell .edit-modal.panel {
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 24px;
+}
+.edit-modal label {
+  color: var(--ink);
+}
+.edit-modal .goal-dialog {
+  gap: 20px;
+}
+.dates,
+.edit-modal .add-in-goal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.edit-modal .add-in-goal {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.add-in-goal h3 {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.edit-modal [aria-invalid='true'] {
+  border-color: #d14558;
+}
+.goal-dialog:has([aria-invalid='true']) small {
+  color: var(--status-error);
+}
+@media (max-width: 850px) {
+  .goal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .shell:has(.hero) {
+    padding: 12px 8px;
+  }
+  .shell:has(.hero) .panel {
+    padding: 14px;
+  }
+  .cal-head {
+    grid-template-columns: 1fr auto;
+  }
+  .month-nav {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-self: center;
+  }
+  .goal-grid {
+    grid-template-columns: 1fr;
+  }
+  .task-search {
+    margin: 8px 0;
+  }
+  .task-search label {
+    grid-column: 1/-1;
+  }
+  .hero-top {
+    gap: 8px;
+  }
+}
+
+.card-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.card-status select {
+  background: var(--tile);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+.kanban-column.is-drop-target {
+  outline: 1px dashed var(--accent);
+  outline-offset: -2px;
+}

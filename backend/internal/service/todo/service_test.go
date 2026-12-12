@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -11,22 +12,24 @@ import (
 )
 
 type fakeRepository struct {
-	createFn func(context.Context, [16]byte, string, string) (sqlc.Todo, error)
-	listFn   func(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
-	updateFn func(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
-	deleteFn func(context.Context, [16]byte, int64) error
-	moveFn   func(context.Context, [16]byte, int64, *int64) error
+	createFn           func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error)
+	listFn             func(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
+	updateFn           func(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
+	deleteFn           func(context.Context, [16]byte, int64) error
+	moveFn             func(context.Context, [16]byte, int64, *int64) error
+	recordCompletedFn  func(context.Context, [16]byte, time.Time) (int64, error)
+	updateCompletionFn func(context.Context, [16]byte, int64, string, time.Time) (sqlc.Todo, error)
 }
 
-func (f *fakeRepository) Create(ctx context.Context, userID [16]byte, title, status string) (sqlc.Todo, error) {
-	return f.createFn(ctx, userID, title, status)
+func (f *fakeRepository) Create(ctx context.Context, userID [16]byte, title, status string, goalID int64, planned ...time.Time) (sqlc.Todo, error) {
+	return f.createFn(ctx, userID, title, status, goalID)
 }
 
 func (f *fakeRepository) List(ctx context.Context, userID [16]byte, title string, limit, offset int32) ([]sqlc.Todo, error) {
 	return f.listFn(ctx, userID, title, limit, offset)
 }
 
-func (f *fakeRepository) Update(ctx context.Context, userID [16]byte, id int64, title, status string) (sqlc.Todo, error) {
+func (f *fakeRepository) Update(ctx context.Context, userID [16]byte, id int64, title, status string, planned ...time.Time) (sqlc.Todo, error) {
 	return f.updateFn(ctx, userID, id, title, status)
 }
 
@@ -39,6 +42,19 @@ func (f *fakeRepository) Move(ctx context.Context, userID [16]byte, id int64, be
 		return nil
 	}
 	return f.moveFn(ctx, userID, id, beforeID)
+}
+
+func (f *fakeRepository) RecordCompleted(ctx context.Context, userID [16]byte, date time.Time) (int64, error) {
+	if f.recordCompletedFn == nil {
+		return 0, nil
+	}
+	return f.recordCompletedFn(ctx, userID, date)
+}
+func (f *fakeRepository) UpdateCompletion(ctx context.Context, userID [16]byte, id int64, title string, date time.Time) (sqlc.Todo, error) {
+	if f.updateCompletionFn == nil {
+		return sqlc.Todo{}, nil
+	}
+	return f.updateCompletionFn(ctx, userID, id, title, date)
 }
 
 func TestServiceMove(t *testing.T) {
@@ -59,22 +75,22 @@ func TestServiceMove(t *testing.T) {
 
 func TestServiceCreate(t *testing.T) {
 	t.Run("rejects invalid status", func(t *testing.T) {
-		repository := &fakeRepository{createFn: func(context.Context, [16]byte, string, string) (sqlc.Todo, error) {
+		repository := &fakeRepository{createFn: func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error) {
 			t.Fatal("repository should not be called")
 			return sqlc.Todo{}, nil
 		}}
-		if _, err := NewService(repository).Create(context.Background(), testUserID, "todo", "invalid"); !errors.Is(err, ErrInvalidStatus) {
+		if _, err := NewService(repository).Create(context.Background(), testUserID, "todo", "invalid", 1); !errors.Is(err, ErrInvalidStatus) {
 			t.Fatalf("err=%v", err)
 		}
 	})
 	t.Run("rejects blank title", func(t *testing.T) {
 		called := false
-		repository := &fakeRepository{createFn: func(context.Context, [16]byte, string, string) (sqlc.Todo, error) {
+		repository := &fakeRepository{createFn: func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error) {
 			called = true
 			return sqlc.Todo{}, nil
 		}}
 
-		_, err := NewService(repository).Create(context.Background(), testUserID, "   ", "")
+		_, err := NewService(repository).Create(context.Background(), testUserID, "   ", "", 1)
 		if !errors.Is(err, ErrInvalidTitle) || called {
 			t.Fatalf("err=%v called=%v", err, called)
 		}
@@ -82,7 +98,7 @@ func TestServiceCreate(t *testing.T) {
 
 	t.Run("passes title to repository", func(t *testing.T) {
 		var got string
-		repository := &fakeRepository{createFn: func(_ context.Context, userID [16]byte, title, status string) (sqlc.Todo, error) {
+		repository := &fakeRepository{createFn: func(_ context.Context, userID [16]byte, title, status string, goalID int64) (sqlc.Todo, error) {
 			if status != StatusNotStarted {
 				t.Fatalf("status=%q", status)
 			}
@@ -93,7 +109,7 @@ func TestServiceCreate(t *testing.T) {
 			return sqlc.Todo{}, nil
 		}}
 
-		if _, err := NewService(repository).Create(context.Background(), testUserID, "todo", ""); err != nil {
+		if _, err := NewService(repository).Create(context.Background(), testUserID, "todo", "", 1); err != nil {
 			t.Fatal(err)
 		}
 		if got != "todo" {
@@ -190,4 +206,36 @@ func TestServiceUpdateAndDelete(t *testing.T) {
 			t.Fatalf("err=%v called=%v", err, called)
 		}
 	})
+}
+
+func TestServiceCompletionOperations(t *testing.T) {
+	recorded := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
+	repository := &fakeRepository{
+		recordCompletedFn: func(_ context.Context, userID [16]byte, date time.Time) (int64, error) {
+			if userID != testUserID || !date.Equal(recorded) {
+				t.Fatalf("record args: %v %v", userID, date)
+			}
+			return 2, nil
+		},
+		updateCompletionFn: func(_ context.Context, userID [16]byte, id int64, title string, date time.Time) (sqlc.Todo, error) {
+			if userID != testUserID || id != 3 || title != "renamed" || !date.Equal(recorded) {
+				t.Fatalf("update args")
+			}
+			return sqlc.Todo{ID: id, Title: title}, nil
+		},
+	}
+	s := NewService(repository)
+	if count, err := s.RecordCompleted(context.Background(), testUserID, recorded); err != nil || count != 2 {
+		t.Fatalf("record=%d err=%v", count, err)
+	}
+	if item, err := s.UpdateCompletion(context.Background(), testUserID, 3, "renamed", recorded); err != nil || item.ID != 3 {
+		t.Fatalf("update=%v err=%v", item, err)
+	}
+
+	noRows := &fakeRepository{updateCompletionFn: func(context.Context, [16]byte, int64, string, time.Time) (sqlc.Todo, error) {
+		return sqlc.Todo{}, pgx.ErrNoRows
+	}}
+	if _, err := NewService(noRows).UpdateCompletion(context.Background(), testUserID, 3, "renamed", recorded); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("err=%v", err)
+	}
 }

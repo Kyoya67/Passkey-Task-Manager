@@ -1,5 +1,7 @@
 # バックエンドテスト方針
 
+達成予定日のRepository統合テストでは、目標期間内の予定日の保存、期間外への更新拒否、指定日のカレンダーでの予定イベント取得をPostgreSQLで検証する。実DBテストを除くGoal・TodoのHandler、Service、Repositoryの6パッケージ合算カバレッジは58.6%。
+
 REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務ごとにテストする。sqlcが生成したコード自体の単体テストは作成せず、生成コードを利用するRepositoryの引数、戻り値、エラー伝播をFakeで検証する。
 
 ## cmd/api
@@ -74,6 +76,8 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 ## internal/middleware
 
+目標一覧・目標更新・カレンダー取得でセッションのユーザーIDがハンドラに渡ること、Originのない目標削除が403になることを検証する。
+
 `cors_test.go`では、許可OriginへのCookie付きリクエストのCORSヘッダーを確認する。`cors.go`の`CORS`は単体テストで100.0%。
 
 `auth_test.go`では、タスク一覧・作成・更新・削除の未ログイン拒否、正しいセッションの通過、期限切れ・不正セッションの拒否、Redis障害時の503、公開ルートとCORSプリフライトの通過を確認する。ユーザーIDをリクエストコンテキストへ渡すことも確認する。タスクの所有者条件はタスクパッケージで検証する。
@@ -84,7 +88,8 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 | ファイル | 関数 | カバレッジ |
 |---|---|---:|
-| auth.go | UserID | 100.0% |
+| auth.go | requiresSession | 100.0% |
+|  | UserID | 100.0% |
 |  | WithUserID | 100.0% |
 |  | RequireTodoSession | 100.0% |
 | cors.go | CORS | 100.0% |
@@ -116,24 +121,29 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 ## internal/handler/todo
 
-`handler_test.go`では、Fake Serviceを差し替え、認証済みユーザーIDの引き渡しと未認証リクエストの401、HTTPリクエストのバインド、レスポンスJSON、ステータスコード、サービスエラーのHTTP変換、タスクのレスポンス変換をテストしている。503では操作名だけをログに残し、タイトルやDBエラー本文を漏らさないことも確認する。
+`handler_test.go`では、Fake Serviceを差し替え、認証済みユーザーIDの引き渡しと未認証リクエストの401、HTTPリクエストのバインド、レスポンスJSON、ステータスコード、サービスエラーのHTTP変換、タスクのレスポンス変換をテストしている。目標IDと完了記録日は、値がある場合と未設定の場合の両方を確認する。503では操作名だけをログに残し、タイトルやDBエラー本文を漏らさないことも確認する。
 
 | ファイル | 関数 | カバレッジ |
 |---|---|---:|
 | handler.go | NewHandler | 100.0% |
 |  | serviceUnavailable | 100.0% |
 |  | GetHealth | 100.0% |
-|  | CreateTodo | 100.0% |
+|  | CreateTodo | 93.8% |
 |  | ListTodos | 95.0% |
 |  | UpdateTodo | 87.5% |
-|  | MoveTodo | 84.6% |
+|  | ReorderTodo | 84.6% |
 |  | DeleteTodo | 100.0% |
+|  | RecordCompletedTodos | 70.0% |
+|  | openapiDate | 100.0% |
+|  | UpdateTodoCompletion | 64.3% |
 |  | toTodo | 100.0% |
 |  | requestStatus | 100.0% |
 
 ## internal/service/todo
 
 `service_test.go`では、Fake Repositoryを差し替え、認証済みユーザーIDの引き渡し、タイトルと状態の入力検証、ページネーションのデフォルト値・上限値・不正値、Repositoryエラーの伝播、`pgx.ErrNoRows`から`ErrNotFound`への変換をテストしている。
+
+完了記録と記録日変更では、ユーザーID・タスクID・タイトル・日付の引き渡し、更新件数と戻り値、`pgx.ErrNoRows`から`ErrNotFound`への変換を確認する。
 
 | ファイル | 関数 | カバレッジ |
 |---|---|---:|
@@ -144,6 +154,50 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 |  | Update | 100.0% |
 |  | Delete | 75.0% |
 |  | Move | 83.3% |
+|  | RecordCompleted | 100.0% |
+|  | UpdateCompletion | 75.0% |
+
+## internal/service/goal
+
+`service_test.go`では、Fake Repositoryを差し替え、目標名・色・期間の入力検証、目標期間の前後関係、カレンダー月の解析と月末計算、RepositoryへのユーザーID・期間の受け渡し、`pgx.ErrNoRows`から`ErrNotFound`への変換を検証している。目標達成日を保存する処理は仕様から削除されているため、テスト対象にも含めない。
+
+| ファイル | 関数 | カバレッジ |
+|---|---|---:|
+| service.go | NewService | 100.0% |
+|  | Calendar | 100.0% |
+|  | validateInput | 100.0% |
+|  | Create | 66.7% |
+|  | List | 0.0% |
+|  | Update | 50.0% |
+|  | Delete | 75.0% |
+
+## internal/handler/goal
+
+`handler_test.go`では、Fake Serviceを差し替え、認証済みユーザーIDとGoal作成入力の受け渡し、作成成功時の201、Calendarの内部エラー503を確認する。達成APIは仕様から削除されているため、テスト対象に含めない。
+
+| ファイル | 関数 | カバレッジ |
+|---|---|---:|
+| handler.go | NewHandler | 100.0% |
+|  | CreateGoal | 70.0% |
+|  | GetCalendar | 42.9% |
+|  | date | 100.0% |
+|  | toGoal | 100.0% |
+
+## internal/repository/goal
+
+`repository_test.go`では、sqlcクエリFakeを差し替え、Goal CRUDとCalendarの引数変換、`pgtype.UUID`・`pgtype.Date`への変換、戻り値とDBエラーの伝播を確認する。
+
+| ファイル | 関数 | カバレッジ |
+|---|---|---:|
+| repository.go | Calendar | 88.9% |
+|  | NewRepository | 100.0% |
+|  | owner | 100.0% |
+|  | dbDate | 100.0% |
+|  | Create | 100.0% |
+|  | List | 100.0% |
+|  | Get | 100.0% |
+|  | Update | 100.0% |
+|  | Delete | 100.0% |
 
 ## internal/repository/todo
 
@@ -177,14 +231,14 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 | internal/database | 22.2% |
 | internal/database/sqlc | 0.0% |
 | internal/handler/todo | 93.7% |
-| internal/middleware | 92.3% |
+| internal/middleware | 92.4% |
 | internal/openapi | 0.0% |
 | internal/repository/auth | 61.4% |
 | internal/repository/todo | 11.3% |
 | internal/router | 100.0% |
 | internal/service/auth | 89.5% |
 | internal/service/todo | 94.4% |
-| **全パッケージ合計** | **56.8%** |
+| **全パッケージ合計** | **48.4%** |
 
 PostgreSQL・Redis統合テストをこの変更では実行していないため、統合テスト単独のカバレッジは未計測。
 

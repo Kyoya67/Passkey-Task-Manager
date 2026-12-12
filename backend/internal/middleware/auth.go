@@ -17,6 +17,11 @@ type sessionLoader interface {
 
 type userIDContextKey struct{}
 
+func requiresSession(path string) bool {
+	return path == "/todos" || strings.HasPrefix(path, "/todos/") ||
+		path == "/goals" || strings.HasPrefix(path, "/goals/") || path == "/calendar"
+}
+
 func UserID(ctx context.Context) ([16]byte, bool) {
 	id, ok := ctx.Value(userIDContextKey{}).([16]byte)
 	return id, ok
@@ -30,7 +35,7 @@ func RequireTodoSession(sessions sessionLoader) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			path := c.Request().URL.Path
-			if c.Request().Method == http.MethodOptions || (path != "/todos" && !strings.HasPrefix(path, "/todos/")) {
+			if c.Request().Method == http.MethodOptions || !requiresSession(path) {
 				return next(c)
 			}
 			cookie, err := c.Cookie("todo_session")

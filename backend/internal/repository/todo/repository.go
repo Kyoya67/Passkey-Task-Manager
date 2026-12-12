@@ -3,6 +3,7 @@ package todo
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -25,6 +26,7 @@ type todoQueries interface {
 	ListTodos(context.Context, sqlc.ListTodosParams) ([]sqlc.Todo, error)
 	UpdateTodo(context.Context, sqlc.UpdateTodoParams) (sqlc.Todo, error)
 	DeleteTodo(context.Context, sqlc.DeleteTodoParams) (int64, error)
+	UpdateTodoCompletion(context.Context, sqlc.UpdateTodoCompletionParams) (sqlc.Todo, error)
 }
 
 func NewRepository(queries todoQueries, db transactionStarter) *Repository {
@@ -104,8 +106,17 @@ func (r *Repository) Create(
 	ctx context.Context,
 	userID [16]byte,
 	title, status string,
+	goalID int64,
+	planned ...time.Time,
 ) (sqlc.Todo, error) {
-	return r.queries.CreateTodo(ctx, sqlc.CreateTodoParams{Title: title, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, Status: status})
+	return r.queries.CreateTodo(ctx, sqlc.CreateTodoParams{Title: title, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, Status: status, GoalID: goalID, PlannedOn: plannedDate(planned)})
+}
+
+func plannedDate(d []time.Time) pgtype.Date {
+	if len(d) == 0 {
+		return pgtype.Date{}
+	}
+	return pgtype.Date{Time: d[0], Valid: true}
 }
 
 func (r *Repository) List(ctx context.Context, userID [16]byte, title string, limit, offset int32) ([]sqlc.Todo, error) {
@@ -117,11 +128,52 @@ func (r *Repository) List(ctx context.Context, userID [16]byte, title string, li
 	})
 }
 
-func (r *Repository) Update(ctx context.Context, userID [16]byte, id int64, title, status string) (sqlc.Todo, error) {
-	return r.queries.UpdateTodo(ctx, sqlc.UpdateTodoParams{TodoID: id, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, Title: title, Status: status})
+func (r *Repository) Update(ctx context.Context, userID [16]byte, id int64, title, status string, planned ...time.Time) (sqlc.Todo, error) {
+	return r.queries.UpdateTodo(ctx, sqlc.UpdateTodoParams{TodoID: id, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, Title: title, Status: status, PlannedOn: plannedDate(planned)})
 }
 
 func (r *Repository) Delete(ctx context.Context, userID [16]byte, id int64) error {
 	_, err := r.queries.DeleteTodo(ctx, sqlc.DeleteTodoParams{TodoID: id, OwnerID: pgtype.UUID{Bytes: userID, Valid: true}})
 	return err
+}
+
+func (r *Repository) RecordCompleted(ctx context.Context, userID [16]byte, recordedOn time.Time) (int64, error) {
+	if r.db == nil {
+		return 0, errors.New("todo transaction database is not configured")
+	}
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	owner := pgtype.UUID{Bytes: userID, Valid: true}
+	var invalid bool
+	invalid, err = sqlc.New(tx).HasOutOfPeriodCompletedTodos(ctx, sqlc.HasOutOfPeriodCompletedTodosParams{
+		OwnerID:     owner,
+		CompletedOn: pgtype.Date{Time: recordedOn, Valid: true},
+	})
+	if err != nil {
+		return 0, err
+	}
+	if invalid {
+		return 0, service.ErrDateOutsidePeriod
+	}
+	result, err := sqlc.New(tx).RecordCompletedTodosInPeriod(ctx, sqlc.RecordCompletedTodosInPeriodParams{
+		OwnerID:     owner,
+		CompletedOn: pgtype.Date{Time: recordedOn, Valid: true},
+	})
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	return result, nil
+}
+
+func (r *Repository) UpdateCompletion(ctx context.Context, userID [16]byte, id int64, title string, completedOn time.Time) (sqlc.Todo, error) {
+	return r.queries.UpdateTodoCompletion(ctx, sqlc.UpdateTodoCompletionParams{
+		OwnerID: pgtype.UUID{Bytes: userID, Valid: true}, TodoID: id, Title: title,
+		CompletedOn: pgtype.Date{Time: completedOn, Valid: true},
+	})
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -11,11 +12,13 @@ import (
 )
 
 var (
-	ErrInvalidTitle    = errors.New("title must not be empty")
-	ErrInvalidStatus   = errors.New("invalid todo status")
-	ErrInvalidPage     = errors.New("invalid pagination")
-	ErrInvalidPosition = errors.New("invalid todo position")
-	ErrNotFound        = errors.New("todo not found")
+	ErrInvalidTitle      = errors.New("title must not be empty")
+	ErrInvalidStatus     = errors.New("invalid todo status")
+	ErrInvalidPage       = errors.New("invalid pagination")
+	ErrInvalidPosition   = errors.New("invalid todo position")
+	ErrNotFound          = errors.New("todo not found")
+	ErrInvalidGoal       = errors.New("invalid goal")
+	ErrDateOutsidePeriod = errors.New("todo date is outside goal period")
 )
 
 const (
@@ -27,11 +30,13 @@ const (
 )
 
 type Repository interface {
-	Create(context.Context, [16]byte, string, string) (sqlc.Todo, error)
+	Create(context.Context, [16]byte, string, string, int64, ...time.Time) (sqlc.Todo, error)
 	List(context.Context, [16]byte, string, int32, int32) ([]sqlc.Todo, error)
-	Update(context.Context, [16]byte, int64, string, string) (sqlc.Todo, error)
+	Update(context.Context, [16]byte, int64, string, string, ...time.Time) (sqlc.Todo, error)
 	Delete(context.Context, [16]byte, int64) error
 	Move(context.Context, [16]byte, int64, *int64) error
+	RecordCompleted(context.Context, [16]byte, time.Time) (int64, error)
+	UpdateCompletion(context.Context, [16]byte, int64, string, time.Time) (sqlc.Todo, error)
 }
 
 type Service struct {
@@ -40,6 +45,24 @@ type Service struct {
 
 func NewService(repository Repository) *Service {
 	return &Service{repository: repository}
+}
+
+func (s *Service) RecordCompleted(ctx context.Context, userID [16]byte, recordedOn time.Time) (int64, error) {
+	return s.repository.RecordCompleted(ctx, userID, recordedOn)
+}
+
+func (s *Service) UpdateCompletion(ctx context.Context, userID [16]byte, id int64, title string, completedOn time.Time) (sqlc.Todo, error) {
+	if strings.TrimSpace(title) == "" {
+		return sqlc.Todo{}, ErrInvalidTitle
+	}
+	if completedOn.IsZero() {
+		return sqlc.Todo{}, ErrDateOutsidePeriod
+	}
+	todo, err := s.repository.UpdateCompletion(ctx, userID, id, title, completedOn)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sqlc.Todo{}, ErrNotFound
+	}
+	return todo, err
 }
 
 func normalizeStatus(status string) (string, error) {
@@ -54,7 +77,7 @@ func normalizeStatus(status string) (string, error) {
 	}
 }
 
-func (s *Service) Create(ctx context.Context, userID [16]byte, title, status string) (sqlc.Todo, error) {
+func (s *Service) Create(ctx context.Context, userID [16]byte, title, status string, goalID int64, planned ...time.Time) (sqlc.Todo, error) {
 	if strings.TrimSpace(title) == "" {
 		return sqlc.Todo{}, ErrInvalidTitle
 	}
@@ -62,7 +85,14 @@ func (s *Service) Create(ctx context.Context, userID [16]byte, title, status str
 	if err != nil {
 		return sqlc.Todo{}, err
 	}
-	return s.repository.Create(ctx, userID, title, status)
+	if goalID < 1 {
+		return sqlc.Todo{}, ErrInvalidGoal
+	}
+	todo, err := s.repository.Create(ctx, userID, title, status, goalID, planned...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sqlc.Todo{}, ErrInvalidGoal
+	}
+	return todo, err
 }
 
 func (s *Service) List(ctx context.Context, userID [16]byte, title string, limit, offset int32) ([]sqlc.Todo, error) {
@@ -76,7 +106,7 @@ func (s *Service) List(ctx context.Context, userID [16]byte, title string, limit
 	return s.repository.List(ctx, userID, title, limit, offset)
 }
 
-func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, title, status string) (sqlc.Todo, error) {
+func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, title, status string, planned ...time.Time) (sqlc.Todo, error) {
 	if strings.TrimSpace(title) == "" {
 		return sqlc.Todo{}, ErrInvalidTitle
 	}
@@ -85,7 +115,7 @@ func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, title, 
 			return sqlc.Todo{}, err
 		}
 	}
-	todo, err := s.repository.Update(ctx, userID, id, title, status)
+	todo, err := s.repository.Update(ctx, userID, id, title, status, planned...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sqlc.Todo{}, ErrNotFound
 	}
