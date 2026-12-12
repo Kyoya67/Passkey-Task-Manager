@@ -140,21 +140,6 @@ data "aws_iam_policy_document" "github_actions" {
   }
 
   statement {
-    sid = "AmplifyDeploy"
-    actions = [
-      "amplify:CreateDeployment",
-      "amplify:StartDeployment",
-    ]
-    resources = ["${var.amplify_app_arn}/branches/${var.github_branch}/deployments/*"]
-  }
-
-  statement {
-    sid       = "AmplifyGetJob"
-    actions   = ["amplify:GetJob"]
-    resources = ["${var.amplify_app_arn}/branches/${var.github_branch}/jobs/*"]
-  }
-
-  statement {
     sid     = "RunMigrationTask"
     actions = ["ecs:RunTask"]
 

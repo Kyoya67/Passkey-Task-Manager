@@ -22,7 +22,7 @@
 - `backend/`ではGo、Echo、PostgreSQLアクセス、REST APIを管理する。
 - `frontend/`は静的フロントエンドを管理し、AWS Amplify Hostingで配信する。
 - `api/`ではバックエンドとフロントエンドで共有するAPI仕様をopenapiで管理する。
-- `infra/`ではAWS ECS Fargate、ECR、RDS、IAM、Route 53、Amplifyなどのインフラ構成をTerraformで管理する。
+- `infra/`ではAWS ECS Fargate、ECR、RDS、IAM、Route 53などのインフラ構成をTerraformで管理する。Amplify Hostingのアプリ・ブランチ・ドメイン関連付けはAmplify側で管理する。
 
 ### 1.2 環境変数
 
@@ -337,7 +337,7 @@ CIではAWSへのデプロイは行わず、コードとTerraform構成の静的
 - `backend/`、`api/`、`infra/`またはCD設定に変更がある場合：バックエンドイメージをコミットハッシュでECRへpushし、ECSタスク定義とServiceを更新する。
 - `backend/db/migration/`に変更がある場合：上記のバックエンドジョブ内でマイグレーション用イメージをECRへpushし、ECSワンショットタスクで適用する。成功後にバックエンドをデプロイする。
 - Lightsail向けCDでは、`backend/db/migration/`に変更がある場合、マイグレーション用イメージをECRへpushし、バックエンド更新前にLightsailでpull・ワンショット実行する。手動実行時は`run_migration`入力で実行可否を選択する。
-- mainのフロントエンドまたはフロントエンドCD設定が変わると、GitHub Actionsで依存をインストールしてViteの本番ビルドを行う。frontend/distの中身をZIPの直下に配置してAmplify Hostingに配信する。フロントエンド単独で手動再配信でき、ECS手動CDからも同じワークフローを呼び出す。
+- フロントエンドはGitHubに接続したAmplify Hostingがmainから自動デプロイする。ルートのamplify.ymlに従ってfrontendで依存をインストールし、Viteでビルドしたdistを公開する。リポジトリ接続済みアプリはCreateDeploymentによるZIP配信を受け付けないため、このビルド設定をリポジトリで管理する。
 
 ### 活動カレンダーと目標別の進捗表示
 

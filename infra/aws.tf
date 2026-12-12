@@ -102,7 +102,6 @@ module "iam" {
   github_repository            = "Kyoya67@86813838/Passkey-Task-Manager@1425009180"
   github_branch                = "main"
   ecs_cluster_arn              = "arn:aws:ecs:${local.region}:${local.account_id}:cluster/${local.project}"
-  amplify_app_arn              = module.amplify.app_arn
   tags                         = local.common_tags
 }
 
@@ -192,13 +191,11 @@ module "route53" {
   tags         = local.common_tags
 }
 
-module "amplify" {
-  source = "./modules/amplify"
-
-  name        = "${local.project}-frontend"
-  branch_name = "main"
-  domain_name = "passkey-task-manager.kyo8.dev"
-  tags        = local.common_tags
+removed {
+  from = module.amplify
+  lifecycle {
+    destroy = false
+  }
 }
 
 resource "aws_ecs_service" "backend" {

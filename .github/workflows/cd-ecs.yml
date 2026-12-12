@@ -14,8 +14,6 @@ env:
   ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
   ECS_SERVICE: ${{ vars.ECS_SERVICE }}
   ECS_TASK_DEFINITION: ${{ vars.ECS_TASK_DEFINITION }}
-  AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
-  AMPLIFY_BRANCH_NAME: main
   CONTAINER_NAME: backend
 
 jobs:
@@ -25,7 +23,6 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       migration: ${{ steps.filter.outputs.migration }}
-      frontend: ${{ steps.filter.outputs.frontend }}
 
     steps:
       - name: Checkout
@@ -58,11 +55,6 @@ jobs:
             echo "migration=false" >> "${GITHUB_OUTPUT}"
           fi
 
-          if printf '%s\n' "${changed_files}" | grep -Eq '^(frontend/|\.github/workflows/cd-ecs\.yml$)'; then
-            echo "frontend=true" >> "${GITHUB_OUTPUT}"
-          else
-            echo "frontend=false" >> "${GITHUB_OUTPUT}"
-          fi
 
   deploy-backend:
     needs: changes
@@ -191,8 +183,3 @@ jobs:
           service: ${{ env.ECS_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
           wait-for-service-stability: true
-
-  deploy-frontend:
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
-    uses: ./.github/workflows/cd-frontend.yml
