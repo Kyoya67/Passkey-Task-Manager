@@ -79,7 +79,6 @@ export default function GoalDialog({
         <form className="add-in-goal" onSubmit={createTodo}>
           <h3>タスクを追加</h3>
           <label>
-            タスク名
             <input
               required
               placeholder="例：IAMのポリシーを復習"

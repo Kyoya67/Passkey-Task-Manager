@@ -101,12 +101,9 @@ export function CompletionEditorModal({ editor, setEditor, onSubmit, onDelete })
   );
 }
 
-function Actions({ onCancel, onDelete }) {
+function Actions({ onDelete }) {
   return (
     <div className="modal-actions">
-      <button type="button" className="button secondary" onClick={onCancel}>
-        キャンセル
-      </button>
       <button type="submit" className="button primary">
         保存
       </button>
