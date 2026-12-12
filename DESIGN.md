@@ -337,7 +337,7 @@ CIではAWSへのデプロイは行わず、コードとTerraform構成の静的
 - `backend/`、`api/`、`infra/`またはCD設定に変更がある場合：バックエンドイメージをコミットハッシュでECRへpushし、ECSタスク定義とServiceを更新する。
 - `backend/db/migration/`に変更がある場合：上記のバックエンドジョブ内でマイグレーション用イメージをECRへpushし、ECSワンショットタスクで適用する。成功後にバックエンドをデプロイする。
 - Lightsail向けCDでは、`backend/db/migration/`に変更がある場合、マイグレーション用イメージをECRへpushし、バックエンド更新前にLightsailでpull・ワンショット実行する。手動実行時は`run_migration`入力で実行可否を選択する。
-- `frontend/`またはCD設定に変更がある場合：独立したフロントエンドジョブで静的ファイルをZIP化し、Amplifyへデプロイして完了を確認する。
+- mainのフロントエンドまたはフロントエンドCD設定が変わると、GitHub Actionsで依存をインストールしてViteの本番ビルドを行う。frontend/distの中身をZIPの直下に配置してAmplify Hostingに配信する。フロントエンド単独で手動再配信でき、ECS手動CDからも同じワークフローを呼び出す。
 
 ### 活動カレンダーと目標別の進捗表示
 
