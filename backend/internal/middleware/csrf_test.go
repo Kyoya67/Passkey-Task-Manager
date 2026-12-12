@@ -19,6 +19,7 @@ func TestRequireTodoOrigin(t *testing.T) {
 		{"allowed position", http.MethodPut, "/todos/1/position", "https://passkey-task-manager.kyo8.dev", 204},
 		{"other origin", http.MethodPost, "/todos", "https://evil.kyo8.dev", 403},
 		{"missing origin", http.MethodDelete, "/todos/1", "", 403},
+		{"goal without origin", http.MethodDelete, "/goals/1", "", 403},
 		{"null origin", http.MethodPut, "/todos/1", "null", 403},
 		{"similar origin", http.MethodPost, "/todos", "https://passkey-task-manager.kyo8.dev.evil.com", 403},
 		{"read without origin", http.MethodGet, "/todos", "", 204},

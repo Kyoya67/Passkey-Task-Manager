@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/labstack/echo/v4"
 )
@@ -17,7 +16,7 @@ func RequireTodoOrigin(allowedOrigins []string) echo.MiddlewareFunc {
 			method := c.Request().Method
 			path := c.Request().URL.Path
 			if method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions ||
-				(path != "/todos" && !strings.HasPrefix(path, "/todos/")) {
+				!requiresSession(path) {
 				return next(c)
 			}
 			if _, ok := allowed[c.Request().Header.Get(echo.HeaderOrigin)]; !ok {

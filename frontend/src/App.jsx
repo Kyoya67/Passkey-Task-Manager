@@ -55,6 +55,8 @@ function App() {
     setPasskeyName,
     loginMessage,
     registerMessage,
+    loadingMessage,
+    setLoadingMessage,
   } = useAuth(load);
   const shared = { editor, setEditor, load, setMessage };
   const {
@@ -95,8 +97,8 @@ function App() {
       await loadCalendar();
       setAuthenticated(true);
     } catch (error) {
-      if (error.status === 401) setAuthenticated(false);
-      setMessage(`読み込みに失敗しました（${error.message}）。`);
+      setAuthenticated(false);
+      setLoadingMessage(error.status === 401 ? '' : `読み込みに失敗しました（${error.message}）。`);
     }
   }
   useEffect(() => {
@@ -134,7 +136,7 @@ function App() {
           <button className="button secondary" type="button" onClick={register}>
             パスキーを登録
           </button>
-          <p role="status">{loginMessage}</p>
+          <p role="status">{loginMessage || loadingMessage}</p>
           <p role="status">{registerMessage}</p>
         </section>
       </main>

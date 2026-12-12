@@ -74,6 +74,8 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 ## internal/middleware
 
+目標一覧・目標更新・カレンダー取得でセッションのユーザーIDがハンドラに渡ること、Originのない目標削除が403になることを検証する。
+
 `cors_test.go`では、許可OriginへのCookie付きリクエストのCORSヘッダーを確認する。`cors.go`の`CORS`は単体テストで100.0%。
 
 `auth_test.go`では、タスク一覧・作成・更新・削除の未ログイン拒否、正しいセッションの通過、期限切れ・不正セッションの拒否、Redis障害時の503、公開ルートとCORSプリフライトの通過を確認する。ユーザーIDをリクエストコンテキストへ渡すことも確認する。タスクの所有者条件はタスクパッケージで検証する。
@@ -84,7 +86,8 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 | ファイル | 関数 | カバレッジ |
 |---|---|---:|
-| auth.go | UserID | 100.0% |
+| auth.go | requiresSession | 100.0% |
+|  | UserID | 100.0% |
 |  | WithUserID | 100.0% |
 |  | RequireTodoSession | 100.0% |
 | cors.go | CORS | 100.0% |
@@ -223,7 +226,7 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 | internal/database | 22.2% |
 | internal/database/sqlc | 0.0% |
 | internal/handler/todo | 93.7% |
-| internal/middleware | 92.3% |
+| internal/middleware | 92.4% |
 | internal/openapi | 0.0% |
 | internal/repository/auth | 61.4% |
 | internal/repository/todo | 11.3% |

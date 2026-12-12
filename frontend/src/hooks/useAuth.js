@@ -7,7 +7,9 @@ export function useAuth(onAuthenticated) {
   const [loginMessage, setLoginMessage] = useState('');
   const [passkeyName, setPasskeyName] = useState('');
   const [registerMessage, setRegisterMessage] = useState('');
+  const [loadingMessage, setLoadingMessage] = useState('');
   const login = async () => {
+    setLoginMessage('');
     try {
       const { loginId, options } = await request('/auth/login/begin', { method: 'POST' });
       const credential = await startAuthentication({ optionsJSON: options.publicKey });
@@ -19,7 +21,7 @@ export function useAuth(onAuthenticated) {
       setLoginMessage('');
       await onAuthenticated();
     } catch (error) {
-      setLoginMessage(`ログインに失敗しました（${error.message}）。`);
+      setLoginMessage(`ログインに失敗しました。HTTP ${error.status || '不明'}。`);
     }
   };
   const register = async () => {
@@ -58,5 +60,7 @@ export function useAuth(onAuthenticated) {
     passkeyName,
     setPasskeyName,
     registerMessage,
+    loadingMessage,
+    setLoadingMessage,
   };
 }
