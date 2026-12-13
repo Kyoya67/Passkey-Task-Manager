@@ -137,6 +137,13 @@ func TestHandlerRejectsMissingAuthenticatedUser(t *testing.T) {
 }
 
 func TestHandlerCreate(t *testing.T) {
+	t.Run("requires planned date", func(t *testing.T) {
+		handler := NewHandler(&fakeService{})
+		ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo","goalId":1}`)
+		if err := handler.CreateTodo(ctx); err != nil || response.Code != http.StatusBadRequest {
+			t.Fatalf("err=%v code=%d", err, response.Code)
+		}
+	})
 	t.Run("passes status", func(t *testing.T) {
 		handler := NewHandler(&fakeService{createFn: func(_ context.Context, _ [16]byte, _, status string, _ int64) (sqlc.Todo, error) {
 			if status != StatusCompleted {
@@ -144,7 +151,7 @@ func TestHandlerCreate(t *testing.T) {
 			}
 			return sqlc.Todo{Status: status}, nil
 		}})
-		ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo","status":"completed","goalId":1}`)
+		ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo","status":"completed","goalId":1,"plannedOn":"2026-12-13"}`)
 		if err := handler.CreateTodo(ctx); err != nil || response.Code != http.StatusNoContent {
 			t.Fatalf("err=%v code=%d", err, response.Code)
 		}
@@ -187,7 +194,7 @@ func TestHandlerCreate(t *testing.T) {
 				}
 				return sqlc.Todo{Title: title, Status: StatusNotStarted}, test.err
 			}})
-			ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo","goalId":1}`)
+			ctx, response := newHandlerContext(http.MethodPost, "/todos", `{"title":"todo","goalId":1,"plannedOn":"2026-12-13"}`)
 			if err := handler.CreateTodo(ctx); err != nil {
 				t.Fatal(err)
 			}
@@ -231,7 +238,7 @@ func TestHandlerUpdateAndDelete(t *testing.T) {
 			}
 			return sqlc.Todo{Status: status}, nil
 		}})
-		ctx, response := newHandlerContext(http.MethodPut, "/todos/1", `{"title":"todo","status":"in_progress"}`)
+		ctx, response := newHandlerContext(http.MethodPut, "/todos/1", `{"title":"todo","status":"in_progress","plannedOn":"2026-12-13"}`)
 		if err := handler.UpdateTodo(ctx, 1); err != nil || response.Code != http.StatusNoContent {
 			t.Fatalf("err=%v code=%d", err, response.Code)
 		}
@@ -257,7 +264,7 @@ func TestHandlerUpdateAndDelete(t *testing.T) {
 				}
 				return sqlc.Todo{ID: id, Title: title, Status: StatusNotStarted}, test.err
 			}})
-			ctx, response := newHandlerContext(http.MethodPut, "/todos/1", `{"title":"updated"}`)
+			ctx, response := newHandlerContext(http.MethodPut, "/todos/1", `{"title":"updated","plannedOn":"2026-12-13"}`)
 			if err := handler.UpdateTodo(ctx, 1); err != nil {
 				t.Fatal(err)
 			}
@@ -337,9 +344,9 @@ func TestHandlerServiceFailureLogging(t *testing.T) {
 		operation, method, target, body string
 		call                            func(echo.Context) error
 	}{
-		{"create", http.MethodPost, "/todos", `{"title":"private title","goalId":1}`, handler.CreateTodo},
+		{"create", http.MethodPost, "/todos", `{"title":"private title","goalId":1,"plannedOn":"2026-12-13"}`, handler.CreateTodo},
 		{"list", http.MethodGet, "/todos", "", func(c echo.Context) error { return handler.ListTodos(c, openapi.ListTodosParams{}) }},
-		{"update", http.MethodPut, "/todos/1", `{"title":"private title"}`, func(c echo.Context) error { return handler.UpdateTodo(c, 1) }},
+		{"update", http.MethodPut, "/todos/1", `{"title":"private title","plannedOn":"2026-12-13"}`, func(c echo.Context) error { return handler.UpdateTodo(c, 1) }},
 		{"delete", http.MethodDelete, "/todos/1", "", func(c echo.Context) error { return handler.DeleteTodo(c, 1) }},
 	} {
 		t.Run(tc.operation, func(t *testing.T) {

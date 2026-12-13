@@ -18,6 +18,7 @@ var (
 	ErrInvalidPosition   = errors.New("invalid todo position")
 	ErrNotFound          = errors.New("todo not found")
 	ErrInvalidGoal       = errors.New("invalid goal")
+	ErrInvalidPlannedOn  = errors.New("open todo planned date is required")
 	ErrDateOutsidePeriod = errors.New("todo date is outside goal period")
 )
 
@@ -88,6 +89,9 @@ func (s *Service) Create(ctx context.Context, userID [16]byte, title, status str
 	if goalID < 1 {
 		return sqlc.Todo{}, ErrInvalidGoal
 	}
+	if len(planned) == 0 || planned[0].IsZero() {
+		return sqlc.Todo{}, ErrInvalidPlannedOn
+	}
 	todo, err := s.repository.Create(ctx, userID, title, status, goalID, planned...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sqlc.Todo{}, ErrInvalidGoal
@@ -114,6 +118,9 @@ func (s *Service) Update(ctx context.Context, userID [16]byte, id int64, title, 
 		if _, err := normalizeStatus(status); err != nil {
 			return sqlc.Todo{}, err
 		}
+	}
+	if status != StatusCompleted && (len(planned) == 0 || planned[0].IsZero()) {
+		return sqlc.Todo{}, ErrInvalidPlannedOn
 	}
 	todo, err := s.repository.Update(ctx, userID, id, title, status, planned...)
 	if errors.Is(err, pgx.ErrNoRows) {

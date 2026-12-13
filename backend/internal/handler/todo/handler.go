@@ -62,9 +62,12 @@ func (h *Handler) CreateTodo(c echo.Context) error {
 	if request.GoalId < 1 {
 		return c.NoContent(http.StatusBadRequest)
 	}
+	if request.PlannedOn == nil {
+		return c.NoContent(http.StatusBadRequest)
+	}
 	_, err := h.service.Create(c.Request().Context(), userID, request.Title, requestStatus(request.Status), request.GoalId, optionalDate(request.PlannedOn)...)
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) || errors.Is(err, service.ErrInvalidGoal) {
+		if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) || errors.Is(err, service.ErrInvalidGoal) || errors.Is(err, service.ErrInvalidPlannedOn) {
 			return c.NoContent(http.StatusBadRequest)
 		}
 		return serviceUnavailable(c, "create")
@@ -114,8 +117,11 @@ func (h *Handler) UpdateTodo(c echo.Context, id openapi.TodoID) error {
 	if request.Status != nil && *request.Status == "" {
 		return c.NoContent(http.StatusBadRequest)
 	}
+	if request.PlannedOn == nil && requestStatus(request.Status) != service.StatusCompleted {
+		return c.NoContent(http.StatusBadRequest)
+	}
 	_, err := h.service.Update(c.Request().Context(), userID, id, request.Title, requestStatus(request.Status), optionalDate(request.PlannedOn)...)
-	if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) {
+	if errors.Is(err, service.ErrInvalidTitle) || errors.Is(err, service.ErrInvalidStatus) || errors.Is(err, service.ErrInvalidPlannedOn) {
 		return c.NoContent(http.StatusBadRequest)
 	}
 	if errors.Is(err, service.ErrNotFound) {

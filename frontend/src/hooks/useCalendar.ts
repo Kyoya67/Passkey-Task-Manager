@@ -8,5 +8,12 @@ export function useCalendar() {
     events: CalendarEvent[];
   }>({ goals: [], events: [] });
   const loadCalendar = async () => setCalendar(await request(`/calendar?month=${month}`));
-  return { calendar, month, setMonth, loadCalendar };
+  const setPlannedEventDate = (todoId: number, date: string) =>
+    setCalendar((current) => ({
+      ...current,
+      events: current.events.map((event) =>
+        event.todoId === todoId && event.type === 'todo_planned' ? { ...event, date } : event
+      ),
+    }));
+  return { calendar, month, setMonth, loadCalendar, setPlannedEventDate };
 }

@@ -121,16 +121,16 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 ## internal/handler/todo
 
-`handler_test.go`では、Fake Serviceを差し替え、認証済みユーザーIDの引き渡しと未認証リクエストの401、HTTPリクエストのバインド、レスポンスJSON、ステータスコード、サービスエラーのHTTP変換、タスクのレスポンス変換をテストしている。目標IDと完了記録日は、値がある場合と未設定の場合の両方を確認する。503では操作名だけをログに残し、タイトルやDBエラー本文を漏らさないことも確認する。
+`handler_test.go`では、Fake Serviceを差し替え、認証済みユーザーIDの引き渡しと未認証リクエストの401、HTTPリクエストのバインド、必須の達成予定日がない作成リクエストの400、レスポンスJSON、ステータスコード、サービスエラーのHTTP変換、タスクのレスポンス変換をテストしている。目標IDと完了記録日は、値がある場合と未設定の場合の両方を確認する。503では操作名だけをログに残し、タイトルやDBエラー本文を漏らさないことも確認する。
 
 | ファイル | 関数 | カバレッジ |
 |---|---|---:|
 | handler.go | NewHandler | 100.0% |
 |  | serviceUnavailable | 100.0% |
 |  | GetHealth | 100.0% |
-|  | CreateTodo | 93.8% |
+|  | CreateTodo | 94.4% |
 |  | ListTodos | 95.0% |
-|  | UpdateTodo | 87.5% |
+|  | UpdateTodo | 83.3% |
 |  | ReorderTodo | 84.6% |
 |  | DeleteTodo | 100.0% |
 |  | RecordCompletedTodos | 70.0% |
@@ -141,7 +141,7 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 
 ## internal/service/todo
 
-`service_test.go`では、Fake Repositoryを差し替え、認証済みユーザーIDの引き渡し、タイトルと状態の入力検証、ページネーションのデフォルト値・上限値・不正値、Repositoryエラーの伝播、`pgx.ErrNoRows`から`ErrNotFound`への変換をテストしている。
+`service_test.go`では、Fake Repositoryを差し替え、認証済みユーザーIDの引き渡し、タイトルと状態の入力検証、未完了タスク作成時に達成予定日が必須であること、ページネーションのデフォルト値・上限値・不正値、Repositoryエラーの伝播、`pgx.ErrNoRows`から`ErrNotFound`への変換をテストしている。
 
 完了記録と記録日変更では、ユーザーID・タスクID・タイトル・日付の引き渡し、更新件数と戻り値、`pgx.ErrNoRows`から`ErrNotFound`への変換を確認する。
 
@@ -149,9 +149,9 @@ REST APIのHTTP処理、業務ルール、Repositoryのsqlc呼び出しを責務
 |---|---|---:|
 | service.go | NewService | 100.0% |
 |  | normalizeStatus | 100.0% |
-|  | Create | 100.0% |
+|  | Create | 84.6% |
 |  | List | 100.0% |
-|  | Update | 100.0% |
+|  | Update | 90.9% |
 |  | Delete | 75.0% |
 |  | Move | 83.3% |
 |  | RecordCompleted | 100.0% |

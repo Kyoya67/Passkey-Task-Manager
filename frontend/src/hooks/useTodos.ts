@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { Todo } from '../types';
 import { request } from '../services/api';
+
+const localToday = () =>
+  new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+
 export function useTodos({ editor, setEditor, load }) {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [title, setTitle] = useState('');
@@ -31,7 +35,7 @@ export function useTodos({ editor, setEditor, load }) {
       return;
     }
     try {
-      const plannedOn = new FormData(event.currentTarget).get('plannedOn') || null;
+      const plannedOn = localToday();
       await request('/todos', {
         method: 'POST',
         body: JSON.stringify({ title: title.trim(), goalId: Number(goalId), plannedOn }),
@@ -57,20 +61,26 @@ export function useTodos({ editor, setEditor, load }) {
   };
   const updateTodo = async (todo, status = todo.status) => {
     const previous = todos.find((item) => item.id === todo.id);
-    if (previous && status !== previous.status) {
-      setTodos((current) => {
-        const moved = {
+    const optimistic = previous
+      ? {
           ...previous,
+          ...todo,
           status,
-          completedOn: status === 'in_progress' ? null : previous.completedOn,
-          plannedOn: status === 'completed' ? null : previous.plannedOn,
-        };
+          completedOn: status === 'in_progress' ? null : todo.completedOn,
+          plannedOn: status === 'completed' ? null : todo.plannedOn || localToday(),
+        }
+      : null;
+    if (optimistic) {
+      setTodos((current) => {
+        if (status === previous.status) {
+          return current.map((item) => (item.id === todo.id ? optimistic : item));
+        }
         const next = current.filter((item) => item.id !== todo.id);
         const lastInStatus = next.reduce(
           (last, item, index) => (item.status === status ? index : last),
           -1
         );
-        next.splice(lastInStatus + 1, 0, moved);
+        next.splice(lastInStatus + 1, 0, optimistic);
         return next;
       });
     }
@@ -80,14 +90,12 @@ export function useTodos({ editor, setEditor, load }) {
         body: JSON.stringify({
           title: todo.title,
           status,
-          plannedOn: status === 'completed' ? null : todo.plannedOn,
+          plannedOn: status === 'completed' ? null : todo.plannedOn || localToday(),
         }),
       });
     } catch (error) {
-      if (previous && status !== previous.status) {
-        setTodos((current) =>
-          current.map((item) => (item.id === todo.id && item.status === status ? previous : item))
-        );
+      if (previous) {
+        setTodos((current) => current.map((item) => (item.id === todo.id ? previous : item)));
       }
       console.error('タスクの更新に失敗しました', error);
       return false;
@@ -137,7 +145,7 @@ export function useTodos({ editor, setEditor, load }) {
     event.preventDefault();
     if (!editor || editor.type !== 'todo') return;
     const { target, values } = editor;
-    if (!values.title.trim()) {
+    if (!values.title.trim() || (values.status !== 'completed' && !values.plannedOn)) {
       return;
     }
     try {
@@ -146,7 +154,7 @@ export function useTodos({ editor, setEditor, load }) {
         body: JSON.stringify({
           title: values.title.trim(),
           status: values.status,
-          plannedOn: values.status === 'completed' ? null : values.plannedOn || null,
+          plannedOn: values.status === 'completed' ? null : values.plannedOn || localToday(),
         }),
       });
       setEditor(null);

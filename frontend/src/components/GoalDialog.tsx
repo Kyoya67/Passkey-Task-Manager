@@ -85,15 +85,6 @@ export default function GoalDialog({
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
-          <label>
-            達成予定日
-            <input
-              type="date"
-              name="plannedOn"
-              min={editor.target.startDate}
-              max={editor.target.dueDate}
-            />
-          </label>
           <button className="button primary">タスクを作成</button>
         </form>
       )}
