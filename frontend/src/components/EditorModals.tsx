@@ -1,18 +1,4 @@
-import Modal from './Modal';
-
-function Header({ eyebrow, title, onClose }) {
-  return (
-    <div className="list-header">
-      <div>
-        <p className="eyebrow">{eyebrow}</p>
-        <h2>{title}</h2>
-      </div>
-      <button type="button" className="button secondary" onClick={onClose}>
-        閉じる
-      </button>
-    </div>
-  );
-}
+import Modal, { DialogHeader } from './Modal';
 
 function Field({ label, children }) {
   return (
@@ -41,9 +27,9 @@ function DateField({ label, value, onChange }) {
 
 export function TodoEditorModal({ editor, setEditor, onSubmit, onDelete }) {
   return (
-    <Modal onClose={() => setEditor(null)}>
+    <Modal onClose={() => setEditor(null)} label="タスクを編集">
       <form onSubmit={onSubmit}>
-        <Header eyebrow="EDIT TASK" title="タスクを編集" onClose={() => setEditor(null)} />
+        <DialogHeader title="タスクを編集" onClose={() => setEditor(null)} />
         <TextField
           label="タスク名"
           value={editor.values.title}
@@ -66,9 +52,9 @@ export function TodoEditorModal({ editor, setEditor, onSubmit, onDelete }) {
 
 export function CompletionEditorModal({ editor, setEditor, onSubmit, onDelete, onReopen }) {
   return (
-    <Modal onClose={() => setEditor(null)}>
+    <Modal onClose={() => setEditor(null)} label="完了記録を編集">
       <form onSubmit={onSubmit}>
-        <Header eyebrow="EDIT COMPLETION" title="完了記録を編集" onClose={() => setEditor(null)} />
+        <DialogHeader title="完了記録を編集" onClose={() => setEditor(null)} />
         <TextField
           label="タスク名"
           value={editor.values.title}
@@ -93,24 +79,23 @@ export function CompletionEditorModal({ editor, setEditor, onSubmit, onDelete, o
 function Actions({ onDelete }) {
   return (
     <div className="modal-actions">
-      <button type="submit" className="button primary">
-        保存
-      </button>
       {onDelete && (
-        <button type="button" className="button danger" onClick={onDelete}>
+        <button type="button" className="button danger dialog-delete" onClick={onDelete}>
           削除
         </button>
       )}
+      <button type="submit" className="button primary">
+        保存
+      </button>
     </div>
   );
 }
 
 export function DeleteConfirmModal({ editor, setEditor, onDelete }) {
   return (
-    <Modal alert onClose={() => setEditor(null)}>
+    <Modal alert onClose={() => setEditor(null)} label="削除しますか？">
       <section>
-        <p className="eyebrow">CONFIRM DELETE</p>
-        <h2>削除しますか？</h2>
+        <DialogHeader title="削除しますか？" onClose={() => setEditor(null)} />
         <p>
           「{editor.target.name || editor.target.title}」を削除します。この操作は取り消せません。
         </p>

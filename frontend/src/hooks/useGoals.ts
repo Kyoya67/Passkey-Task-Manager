@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import type { Goal } from '../types';
 import { request } from '../services/api';
+import { goalColors } from '../goalColors';
+
+const emptyGoal = { name: '', color: goalColors[0].value, startDate: '', dueDate: '' };
+
 export function useGoals({ editor, setEditor, load }) {
   const [goals, setGoals] = useState<Goal[]>([]);
-  const [goalForm, setGoalForm] = useState({
-    name: '',
-    color: '#f4d76a',
-    startDate: '',
-    dueDate: '',
-  });
+  const [goalForm, setGoalForm] = useState(emptyGoal);
   const loadGoals = async () => setGoals((await request('/goals')).goals || []);
   const createGoal = async (event) => {
     event.preventDefault();
@@ -21,7 +20,7 @@ export function useGoals({ editor, setEditor, load }) {
     try {
       await request('/goals', { method: 'POST', body: JSON.stringify(goalForm) });
       setEditor(null);
-      setGoalForm({ name: '', color: '#f4d76a', startDate: '', dueDate: '' });
+      setGoalForm(emptyGoal);
       await load();
     } catch (error) {
       console.error('目標の作成に失敗しました', error);

@@ -1,6 +1,7 @@
 import { todoStatuses } from './todoStatuses';
 import { useState } from 'react';
 import TodoCard from './TodoCard';
+import DesignIcon from './DesignIcon';
 
 export default function TodoBoard({
   todos,
@@ -10,9 +11,7 @@ export default function TodoBoard({
   onDragChange,
   onReorder,
   onEdit,
-  onDelete,
   onStatusChange,
-  onCompletionEdit,
 }) {
   const [query, setQuery] = useState(''),
     [filter, setFilter] = useState('');
@@ -28,29 +27,33 @@ export default function TodoBoard({
     }
   }
   return (
-    <section className="panel list-panel">
+    <section className="list-panel">
       <div className="list-header">
-        <div>
-          <p className="eyebrow">TASK BOARD</p>
-          <h2>タスクボード</h2>
-        </div>
+        <h2 className="section-title">
+          <DesignIcon name="board" />
+          タスクボード
+        </h2>
+        <form
+          className="task-search"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setFilter(query.trim());
+          }}
+        >
+          <DesignIcon name="search" />
+          <input
+            type="search"
+            aria-label="タイトルで検索"
+            placeholder="タイトルで検索"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <button className="button" type="submit">
+            検索
+          </button>
+        </form>
       </div>
-      <form
-        className="task-search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setFilter(query.trim());
-        }}
-      >
-        <label htmlFor="task-query">タイトルで検索</label>
-        <input
-          id="task-query"
-          placeholder="例：買い物"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <button className="button secondary">検索</button>
-      </form>
       <div className="kanban-board">
         {todoStatuses.map(([status, label]) => {
           const items = todos.filter(
@@ -64,6 +67,7 @@ export default function TodoBoard({
                   ? ' is-drop-target'
                   : '')
               }
+              data-status={status}
               key={status}
               onDragOver={(event) => {
                 if (draggedTodo && (!draggedTodo.completedOn || draggedTodo.status === status))
@@ -73,10 +77,16 @@ export default function TodoBoard({
             >
               <div className="column-heading">
                 <strong>
+                  <span className="column-status-icon" aria-hidden="true" />
                   {label} <small>{items.length}</small>
                 </strong>
                 {status === 'completed' && (
-                  <button className="button primary" onClick={onRecordCompleted}>
+                  <button
+                    className="button secondary record-button"
+                    type="button"
+                    onClick={onRecordCompleted}
+                  >
+                    <DesignIcon name="record" />
                     まとめて記録
                   </button>
                 )}
@@ -91,8 +101,6 @@ export default function TodoBoard({
                     onDragChange={onDragChange}
                     onDrop={(event) => dropTodo(event, status, todo)}
                     onEdit={onEdit}
-                    onDelete={onDelete}
-                    onCompletionEdit={onCompletionEdit}
                   />
                 ))}
               </div>

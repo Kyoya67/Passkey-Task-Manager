@@ -1,7 +1,42 @@
+import CalendarPanel from './CalendarPanel';
+import DesignIcon from './DesignIcon';
 import ThemeToggle from './ThemeToggle';
-import lightCalendar from '../assets/calendar-light.png';
-import darkCalendar from '../assets/calendar-dark.png';
+import { goalColors } from '../goalColors';
+import type { CalendarEvent } from '../types';
 import './login-landing.css';
+
+const exampleGoals = [
+  {
+    goalId: 1,
+    name: '資格の勉強',
+    color: goalColors[0].value,
+    startDate: '2026-12-01',
+    dueDate: '2026-12-20',
+  },
+  {
+    goalId: 2,
+    name: 'サイト制作',
+    color: goalColors[2].value,
+    startDate: '2026-12-06',
+    dueDate: '2026-12-30',
+  },
+  {
+    goalId: 3,
+    name: '読書',
+    color: goalColors[1].value,
+    startDate: '2026-12-10',
+    dueDate: '2026-12-29',
+  },
+];
+const exampleEvents: CalendarEvent[] = [
+  { todoId: 1, goalId: 1, date: '2026-12-03', title: '学習計画を作成', type: 'todo_completed' },
+  { todoId: 2, goalId: 1, date: '2026-12-09', title: '問題集を復習', type: 'todo_completed' },
+  { todoId: 3, goalId: 2, date: '2026-12-10', title: '構成を決定', type: 'todo_completed' },
+  { todoId: 4, goalId: 2, date: '2026-12-15', title: 'ページを制作', type: 'todo_completed' },
+  { todoId: 5, goalId: 3, date: '2026-12-18', title: '第1章を読む', type: 'todo_completed' },
+  { todoId: 6, goalId: 2, date: '2026-12-23', title: '写真を選定', type: 'todo_completed' },
+  { todoId: 7, goalId: 3, date: '2026-12-28', title: '感想を記録', type: 'todo_completed' },
+];
 
 export default function LoginLanding({
   theme,
@@ -16,50 +51,45 @@ export default function LoginLanding({
   return (
     <main className="login-landing">
       <section className="landing-intro">
+        <h1>
+          毎日の
+          <span className="catchphrase-mark">
+            「できた」
+            <DesignIcon name="underline" />
+          </span>
+          を、ひと目で。
+        </h1>
         <p>
-          目標ごとにタスクを整理。終えたタスクを記録すると、
-          <br className="desktop-break" />
-          カレンダーで日々の進み具合を振り返れます。
+          目標ごとにタスクを整理して、終わったらカレンダーに記録。
+          <br />
+          いつ、何を進めたかを振り返れます。
         </p>
-        <figure>
-          <img
-            src={theme === 'dark' ? darkCalendar : lightCalendar}
-            width="1020"
-            height="608"
-            alt="活動カレンダーの利用例。資格試験や作品サイトの目標期間を色で分け、問題集の復習やページ制作を完了日に表示しています。"
-          />
-          <figcaption>活動カレンダーの表示例</figcaption>
-        </figure>
+        <CalendarPanel preview month="2026-12" goals={exampleGoals} events={exampleEvents} />
       </section>
       <section className="landing-auth" aria-labelledby="login-heading">
+        <ThemeToggle theme={theme} onToggle={onToggle} />
         <header>
-          <svg className="passkey-icon" aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">
-            <circle cx="11" cy="9" r="5" />
-            <path d="M2 26v-2a9 9 0 0 1 15-6.7V26Z" />
-            <path
-              fillRule="evenodd"
-              d="M24 5a6 6 0 0 0-2 11.66V25l2 3 3-3-2-2 2-2-2-2v-2.1A6 6 0 0 0 24 5Zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"
-            />
-          </svg>
-          <h1 id="login-heading">やることボード</h1>
-          <ThemeToggle theme={theme} onToggle={onToggle} />
+          <h2 className="brand" id="login-heading">
+            <DesignIcon name="mark" />
+            やることボード
+          </h2>
+          <p>
+            顔認証や指紋認証など、端末のロック解除と
+            <br className="desktop-break" />
+            同じ方法でログインできます。
+          </p>
         </header>
-        <button type="button" className="landing-action" onClick={login}>
-          <svg className="fingerprint-icon" aria-hidden="true" viewBox="0 0 32 32" fill="none">
-            <path d="M16 4a9 9 0 0 0-9 9v3" />
-            <path d="M16 8a5 5 0 0 0-5 5v5" />
-            <path d="M16 12a1 1 0 0 0-1 1v7c0 2-1 4-2 5" />
-            <path d="M16 4a9 9 0 0 1 9 9v5c0 3-1 6-3 8" />
-            <path d="M16 8a5 5 0 0 1 5 5v5c0 3-1 6-3 8" />
-            <path d="M16 12a1 1 0 0 1 1 1v7c0 3 1 5 2 7" />
-            <path d="M8 21c0 3-1 5-2 6M24 21c0 2 0 4-1 6" />
-          </svg>
+        <button type="button" className="button primary landing-action" onClick={login}>
+          <DesignIcon name={theme === 'dark' ? 'fingerprint-dark' : 'fingerprint-light'} />
           パスキーでログイン
         </button>
         {loginMessage && <p role="status">{loginMessage}</p>}
         <div className="auth-divider">または</div>
         <details className="landing-register">
-          <summary>新しいパスキーを登録</summary>
+          <summary className="button secondary">
+            <DesignIcon name="key" />
+            新しいパスキーを登録
+          </summary>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -75,7 +105,7 @@ export default function LoginLanding({
               onChange={(event) => setPasskeyName(event.target.value)}
               placeholder="例：仕事用のMac"
             />
-            <button type="submit" className="landing-action">
+            <button type="submit" className="button primary landing-action">
               パスキーを登録
             </button>
             {registerMessage && <p role="status">{registerMessage}</p>}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>やることボード ローカルデザイン確認</title>
+  <div id="root"></div>
+  <script type="module">
+    const params = new URLSearchParams(location.search);
+    const screen = params.get('screen');
+    localStorage.setItem('todo-theme', params.get('theme') || 'light');
+    const goals = [
+      {
+        id: 1,
+        name: 'Cloud Pratica（Datadog）',
+        color: '#f4d76a',
+        startDate: '2026-12-01',
+        dueDate: '2026-12-24',
+      },
+      {
+        id: 2,
+        name: 'ネットワークはなぜ繋がるのか',
+        color: '#c3b5f4',
+        startDate: '2026-12-01',
+        dueDate: '2026-12-31',
+      },
+      {
+        id: 3,
+        name: '試して理解 Linuxの仕組み',
+        color: '#8cdeb2',
+        startDate: '2026-12-09',
+        dueDate: '2026-12-27',
+      },
+      {
+        id: 4,
+        name: 'ポートフォリオ改善',
+        color: '#f4b8d1',
+        startDate: '2026-12-12',
+        dueDate: '2026-12-31',
+      },
+    ];
+    const todos = [
+      [1, 1, 'ダッシュボードを作成', 'not_started', '2026-12-08'],
+      [2, 4, 'トップページの余白を調整', 'not_started', '2026-12-14'],
+      [3, 2, '第4章　アクセス回線を読む', 'in_progress', '2026-12-09'],
+      [4, 3, 'プロセス管理の動作を確認', 'in_progress', '2026-12-14'],
+      [5, 1, 'アラート通知をテスト', 'in_progress', '2026-12-16'],
+      [6, 3, 'システムコールを整理', 'completed'],
+      [7, 2, '第5章　サーバー側の処理を読む', 'completed'],
+      [8, 1, 'Agent を設定', 'completed', null, '2026-12-02'],
+      [9, 2, '第1章　ブラウザ', 'completed', null, '2026-12-04'],
+      [10, 1, 'ログを収集', 'completed', null, '2026-12-07'],
+      [11, 2, '第2章　TCP/IP', 'completed', null, '2026-12-08'],
+      [12, 3, '第1章　カーネル', 'completed', null, '2026-12-10'],
+      [13, 2, '第3章　LAN', 'completed', null, '2026-12-12'],
+      [14, 1, 'メトリクスを確認', 'completed', null, '2026-12-13'],
+      [15, 1, 'モニターを作成', 'completed', null, '2026-12-13'],
+      [16, 4, '配色を見直す', 'completed', null, '2026-12-13'],
+    ].map(([id, goalId, title, status, plannedOn, completedOn]) => ({
+      id,
+      goalId,
+      title,
+      status,
+      plannedOn,
+      completedOn,
+    }));
+    window.fetch = async (input, options) => {
+      if (screen === 'login') return new Response(null, { status: 401 });
+      const { pathname, searchParams } = new URL(input);
+      if (options?.method === 'PUT') return new Response(null, { status: 204 });
+      if (pathname === '/todos') return Response.json({ todos });
+      if (pathname === '/goals') return Response.json({ goals });
+      if (pathname === '/calendar')
+        return Response.json({
+          goals: goals.map((g) => ({ ...g, goalId: g.id })),
+          events: todos.flatMap(({ id, goalId, title, plannedOn, completedOn }) => {
+            const date = completedOn || plannedOn;
+            return date?.startsWith(searchParams.get('month'))
+              ? [
+                  {
+                    todoId: id,
+                    goalId,
+                    title,
+                    date,
+                    type: completedOn ? 'todo_completed' : 'todo_planned',
+                  },
+                ]
+              : [];
+          }),
+        });
+      return new Response(null, { status: 404 });
+    };
+    if (screen === 'goal') {
+      const [{ default: React }, { createRoot }, { default: GoalDialog }] = await Promise.all([
+        import('react'),
+        import('react-dom/client'),
+        import('/src/components/GoalDialog.tsx'),
+        import('/src/dashboard.css'),
+      ]);
+      document.documentElement.dataset.theme = params.get('theme') || 'light';
+      const goal = goals[1];
+      createRoot(document.querySelector('#root')).render(
+        React.createElement(GoalDialog, {
+          editor: { type: 'goal', target: goal },
+          form: { ...goal, dueDate: '2026-12-08' },
+          onChange: () => {},
+          onClose: () => {},
+          onSubmit: (e) => e.preventDefault(),
+          onDelete: () => {},
+          title: '',
+          setTitle: () => {},
+          createTodo: (e) => e.preventDefault(),
+          recordedDates: ['2026-12-12'],
+        })
+      );
+    } else {
+      import('/src/main.tsx');
+    }
+  </script>
+</html>
