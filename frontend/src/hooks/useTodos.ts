@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Todo } from '../types';
 import { request } from '../services/api';
-export function useTodos({ editor, setEditor, load, setMessage }) {
+export function useTodos({ editor, setEditor, load }) {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [title, setTitle] = useState('');
   const [goalId, setGoalId] = useState('');
@@ -20,16 +20,14 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
     try {
       await request('/todos/complete', { method: 'POST' });
       await load();
-      setMessage('完了タスクを記録しました。');
     } catch (error) {
-      setMessage(`完了記録に失敗しました（${error.message}）。`);
+      console.error('完了記録に失敗しました', error);
     }
   };
 
   const createTodo = async (event) => {
     event.preventDefault();
     if (!title.trim() || !goalId) {
-      setMessage('タスク名と目標を入力してください。');
       return;
     }
     try {
@@ -40,9 +38,8 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
       });
       setTitle('');
       await load();
-      setMessage('タスクを追加しました。');
     } catch (error) {
-      setMessage(`タスクの追加に失敗しました（${error.message}）。`);
+      console.error('タスクの追加に失敗しました', error);
     }
   };
 
@@ -59,6 +56,23 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
     });
   };
   const updateTodo = async (todo, status = todo.status) => {
+    const previous = todos.find((item) => item.id === todo.id);
+    if (previous && status !== previous.status) {
+      setTodos((current) => {
+        const moved = {
+          ...previous,
+          status,
+          plannedOn: status === 'completed' ? null : previous.plannedOn,
+        };
+        const next = current.filter((item) => item.id !== todo.id);
+        const lastInStatus = next.reduce(
+          (last, item, index) => (item.status === status ? index : last),
+          -1
+        );
+        next.splice(lastInStatus + 1, 0, moved);
+        return next;
+      });
+    }
     try {
       await request(`/todos/${todo.id}`, {
         method: 'PUT',
@@ -68,9 +82,13 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
           plannedOn: status === 'completed' ? null : todo.plannedOn,
         }),
       });
-      await load();
     } catch (error) {
-      setMessage(`タスクの更新に失敗しました（${error.message}）。`);
+      if (previous && status !== previous.status) {
+        setTodos((current) =>
+          current.map((item) => (item.id === todo.id && item.status === status ? previous : item))
+        );
+      }
+      console.error('タスクの更新に失敗しました', error);
       return false;
     }
     return true;
@@ -93,7 +111,7 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
       });
       await load();
     } catch (error) {
-      setMessage(`完了記録の移動に失敗しました（${error.message}）。`);
+      console.error('完了記録の移動に失敗しました', error);
     }
   };
   const saveCompletionEditor = async (event) => {
@@ -101,7 +119,6 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
     if (!editor || editor.type !== 'completion') return;
     const { target, values } = editor;
     if (!values.title.trim() || !values.completedOn) {
-      setMessage('タスク名と完了記録日を入力してください。');
       return;
     }
     try {
@@ -111,9 +128,8 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
       });
       setEditor(null);
       await load();
-      setMessage('完了記録を更新しました。');
     } catch (error) {
-      setMessage(`完了記録の変更に失敗しました（${error.message}）。`);
+      console.error('完了記録の変更に失敗しました', error);
     }
   };
   const saveTodoEditor = async (event) => {
@@ -121,7 +137,6 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
     if (!editor || editor.type !== 'todo') return;
     const { target, values } = editor;
     if (!values.title.trim()) {
-      setMessage('タスク名を入力してください。');
       return;
     }
     try {
@@ -135,20 +150,37 @@ export function useTodos({ editor, setEditor, load, setMessage }) {
       });
       setEditor(null);
       await load();
-      setMessage('タスクを更新しました。');
     } catch (error) {
-      setMessage(`タスクの更新に失敗しました（${error.message}）。`);
+      console.error('タスクの更新に失敗しました', error);
     }
   };
   const reorderTodo = async (todo, beforeId) => {
+    const previous = todos;
+    const ordered = todos.filter((item) => item.status === todo.status && !item.completedOn);
+    const moving = ordered.find((item) => item.id === todo.id);
+    const remaining = ordered.filter((item) => item.id !== todo.id);
+    const targetIndex = remaining.findIndex((item) => item.id === beforeId);
+    if (!moving || targetIndex < 0) return;
+    remaining.splice(targetIndex, 0, moving);
+    setTodos((current) => {
+      const next = [...current];
+      const slots = next
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => item.status === todo.status && !item.completedOn)
+        .map(({ index }) => index);
+      slots.forEach((slot, index) => {
+        next[slot] = remaining[index];
+      });
+      return next;
+    });
     try {
       await request(`/todos/${todo.id}/position`, {
         method: 'PUT',
         body: JSON.stringify({ beforeId }),
       });
-      await load();
     } catch (error) {
-      setMessage(`並べ替えに失敗しました（${error.message}）。`);
+      setTodos(previous);
+      console.error('並べ替えに失敗しました', error);
     }
   };
 

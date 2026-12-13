@@ -19,7 +19,6 @@ it('moves a task between columns and keeps same-column reordering', () => {
         onEdit={vi.fn()}
         onDelete={vi.fn()}
         onCompletionEdit={vi.fn()}
-        message=""
         goals={[]}
         draggedTodo={task}
         onDragChange={() => {}}

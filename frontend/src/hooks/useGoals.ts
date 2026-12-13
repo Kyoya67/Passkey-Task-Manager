@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Goal } from '../types';
 import { request } from '../services/api';
-export function useGoals({ editor, setEditor, load, setMessage }) {
+export function useGoals({ editor, setEditor, load }) {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [goalForm, setGoalForm] = useState({
     name: '',
@@ -13,11 +13,9 @@ export function useGoals({ editor, setEditor, load, setMessage }) {
   const createGoal = async (event) => {
     event.preventDefault();
     if (!goalForm.name.trim() || !goalForm.startDate || !goalForm.dueDate) {
-      setMessage('目標名・開始日・期限を入力してください。');
       return;
     }
     if (goalForm.startDate > goalForm.dueDate) {
-      setMessage('開始日は期限以前の日付にしてください。');
       return;
     }
     try {
@@ -25,9 +23,8 @@ export function useGoals({ editor, setEditor, load, setMessage }) {
       setEditor(null);
       setGoalForm({ name: '', color: '#f4d76a', startDate: '', dueDate: '' });
       await load();
-      setMessage('目標を作成しました。');
     } catch (error) {
-      setMessage(`目標の作成に失敗しました（${error.message}）。`);
+      console.error('目標の作成に失敗しました', error);
     }
   };
 
@@ -48,11 +45,9 @@ export function useGoals({ editor, setEditor, load, setMessage }) {
     if (!editor || editor.type !== 'goal') return;
     const { target, values } = editor;
     if (!values.name.trim() || !values.startDate || !values.dueDate) {
-      setMessage('目標名・開始日・期限を入力してください。');
       return;
     }
     if (values.startDate > values.dueDate) {
-      setMessage('開始日は期限以前の日付にしてください。');
       return;
     }
     try {
@@ -67,9 +62,8 @@ export function useGoals({ editor, setEditor, load, setMessage }) {
       });
       setEditor(null);
       await load();
-      setMessage('目標を更新しました。');
     } catch (error) {
-      setMessage(`目標の更新に失敗しました（${error.message}）。`);
+      console.error('目標の更新に失敗しました', error);
     }
   };
   const deleteGoal = async (goal) => {

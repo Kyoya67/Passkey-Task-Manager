@@ -17,7 +17,6 @@ import LoginLanding from './components/LoginLanding';
 
 function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('todo-theme') || 'light');
-  const [message, setMessage] = useState('');
   const [editor, setEditor] = useState(null);
 
   useEffect(() => {
@@ -47,7 +46,7 @@ function App() {
     loadingMessage,
     setLoadingMessage,
   } = useAuth(load);
-  const shared = { editor, setEditor, load, setMessage };
+  const shared = { editor, setEditor, load };
   const {
     goals,
     goalForm,
@@ -127,9 +126,8 @@ function App() {
       await remove(target.id);
       setEditor(null);
       await load();
-      setMessage(isGoal ? '目標を削除しました。' : 'タスクを削除しました。');
     } catch (error) {
-      setMessage(`${isGoal ? '目標' : 'タスク'}の削除に失敗しました（${error.message}）。`);
+      console.error(`${isGoal ? '目標' : 'タスク'}の削除に失敗しました`, error);
     }
   };
   return (
@@ -199,13 +197,11 @@ function App() {
           editor?.type === 'goal' ? setEditor({ ...editor, values }) : setGoalForm(values)
         }
         onCreate={() => {
-          setMessage('');
           setEditor({ type: 'new-goal' });
         }}
         onSelect={(goal) => {
           setGoalId(String(goal.id));
           setTitle('');
-          setMessage('');
           editGoal(goal);
         }}
         onClose={() => setEditor(null)}
@@ -214,7 +210,6 @@ function App() {
         title={title}
         setTitle={setTitle}
         createTodo={createTodo}
-        message={message}
       />
       <TodoBoard
         todos={todos}
@@ -227,7 +222,6 @@ function App() {
         onDelete={deleteTodo}
         onStatusChange={updateTodo}
         onCompletionEdit={editCompletion}
-        message={message}
       />
     </main>
   );

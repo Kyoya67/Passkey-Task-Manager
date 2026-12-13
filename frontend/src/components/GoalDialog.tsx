@@ -15,7 +15,6 @@ export default function GoalDialog({
   title,
   setTitle,
   createTodo,
-  message,
   recordedDates = [],
 }) {
   const editing = editor?.type === 'goal';
@@ -98,7 +97,6 @@ export default function GoalDialog({
           <button className="button primary">タスクを作成</button>
         </form>
       )}
-      {message && <p role="status">{message}</p>}
       <div className="modal-actions">
         {editing && (
           <button
