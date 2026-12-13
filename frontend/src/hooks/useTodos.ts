@@ -31,7 +31,9 @@ export function useTodos({ editor, setEditor, load }) {
       return;
     }
     try {
-      const plannedOn = new FormData(event.currentTarget).get('plannedOn') || null;
+      const plannedOn = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000)
+        .toISOString()
+        .slice(0, 10);
       await request('/todos', {
         method: 'POST',
         body: JSON.stringify({ title: title.trim(), goalId: Number(goalId), plannedOn }),
