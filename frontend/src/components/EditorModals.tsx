@@ -39,18 +39,6 @@ function DateField({ label, value, onChange }) {
   );
 }
 
-function StatusField({ value, onChange, disabled }) {
-  return (
-    <Field label="状態">
-      <select disabled={disabled} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="not_started">未着手</option>
-        <option value="in_progress">進行中</option>
-        <option value="completed">完了</option>
-      </select>
-    </Field>
-  );
-}
-
 export function TodoEditorModal({ editor, setEditor, onSubmit, onDelete }) {
   return (
     <Modal onClose={() => setEditor(null)}>
@@ -70,11 +58,6 @@ export function TodoEditorModal({ editor, setEditor, onSubmit, onDelete }) {
             }
           />
         )}
-        <StatusField
-          disabled={Boolean(editor.target.completedOn)}
-          value={editor.values.status}
-          onChange={(status) => setEditor({ ...editor, values: { ...editor.values, status } })}
-        />
         <Actions onDelete={onDelete ? () => onDelete(editor.target) : undefined} />
       </form>
     </Modal>

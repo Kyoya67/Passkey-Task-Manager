@@ -78,7 +78,7 @@ function App() {
     saveTodoEditor,
     reorderTodo,
   } = useTodos(shared);
-  const { calendar, month, setMonth, loadCalendar } = useCalendar();
+  const { calendar, month, setMonth, loadCalendar, setPlannedEventDate } = useCalendar();
   async function load() {
     try {
       await Promise.all([loadTodos(), loadGoals()]);
@@ -180,11 +180,15 @@ function App() {
                 values: { title: event.title, completedOn: event.date },
               })
         }
-        onEventMove={(event, date) => {
+        onEventMove={async (event, date) => {
           if (!event || event.date === date) return;
           if (event.type === 'todo_planned') {
             const todo = todos.find((item) => item.id === event.todoId);
-            if (todo) updateTodo({ ...todo, plannedOn: date });
+            if (todo) {
+              setPlannedEventDate(event.todoId, date);
+              if (!(await updateTodo({ ...todo, plannedOn: date })))
+                setPlannedEventDate(event.todoId, event.date);
+            }
           } else moveCompletion(event, date);
         }}
       />
