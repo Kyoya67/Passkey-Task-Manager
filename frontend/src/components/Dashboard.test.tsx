@@ -49,7 +49,6 @@ describe('dashboard', () => {
         onSubmit={() => {}}
         onDelete={() => {}}
         createTodo={() => {}}
-        message=""
         goals={[goal]}
         todos={todos}
         editor={{ type: 'goal', target: goal }}

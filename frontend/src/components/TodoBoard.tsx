@@ -13,7 +13,6 @@ export default function TodoBoard({
   onDelete,
   onStatusChange,
   onCompletionEdit,
-  message,
 }) {
   const [query, setQuery] = useState(''),
     [filter, setFilter] = useState('');
@@ -101,9 +100,6 @@ export default function TodoBoard({
           );
         })}
       </div>
-      <p id="message" role="status">
-        {message}
-      </p>
     </section>
   );
 }
