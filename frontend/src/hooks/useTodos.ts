@@ -62,6 +62,7 @@ export function useTodos({ editor, setEditor, load }) {
         const moved = {
           ...previous,
           status,
+          completedOn: status === 'in_progress' ? null : previous.completedOn,
           plannedOn: status === 'completed' ? null : previous.plannedOn,
         };
         const next = current.filter((item) => item.id !== todo.id);
