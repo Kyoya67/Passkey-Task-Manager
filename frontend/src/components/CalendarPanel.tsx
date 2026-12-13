@@ -1,21 +1,42 @@
 import { useState } from 'react';
+import DesignIcon from './DesignIcon';
+import { goalStyle } from '../goalColors';
+import type { CalendarEvent, Goal } from '../types';
 
-function CalendarTask({ event, onClick, onDragStart, onDragEnd }) {
+function CalendarTask({
+  event,
+  onClick,
+  onDragStart,
+  onDragEnd,
+}: {
+  event: CalendarEvent;
+  onClick?: () => void;
+  onDragStart: (event: React.DragEvent<HTMLButtonElement>) => void;
+  onDragEnd: () => void;
+}) {
+  const content = (
+    <>
+      {event.type === 'todo_completed' && (
+        <span className="calendar-event-check" aria-hidden="true">
+          <DesignIcon name="check" />
+        </span>
+      )}
+      <span className="calendar-event-title">{event.title}</span>
+    </>
+  );
+  if (!onClick) return <span className="calendar-event-link">{content}</span>;
+
   return (
     <button
       type="button"
       className="calendar-event-link"
+      title={event.title}
       draggable
-      onDragStart={(dragEvent) => onDragStart(dragEvent, event)}
+      onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onClick}
     >
-      {event.type === 'todo_completed' && (
-        <span className="calendar-event-check" aria-hidden="true">
-          ✓
-        </span>
-      )}
-      {event.title}
+      {content}
     </button>
   );
 }
@@ -27,36 +48,84 @@ export default function CalendarPanel({
   events = [],
   onEventClick,
   onEventMove,
+  preview = false,
+}: {
+  month: string;
+  onMonthChange?: (month: string) => void;
+  goals?: (Omit<Goal, 'id'> & { goalId: number })[];
+  events?: CalendarEvent[];
+  onEventClick?: (event: CalendarEvent) => void;
+  onEventMove?: (event: CalendarEvent, date: string) => void;
+  preview?: boolean;
 }) {
   const [open, setOpen] = useState(true);
-  const [draggedEvent, setDraggedEvent] = useState(null);
+  const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
   const [year, m] = month.split('-').map(Number);
   const offset = new Date(Date.UTC(year, m - 1, 1)).getUTCDay(),
     count = new Date(Date.UTC(year, m, 0)).getUTCDate();
-  const date = (n) => new Date(Date.UTC(year, m - 1, n)).toISOString().slice(0, 10);
-  const shift = (n) =>
-    onMonthChange(new Date(Date.UTC(year, m - 1 + n, 1)).toISOString().slice(0, 7));
+  const date = (n) => dateFromParts(year, m - 1, n);
+  const now = new Date();
+  const currentMonth = dateFromParts(now.getFullYear(), now.getMonth(), 1).slice(0, 7);
+  const today = !preview && month === currentMonth ? now.getDate() : 0;
+  const shift = (n) => onMonthChange?.(dateFromParts(year, m - 1 + n, 1).slice(0, 7));
   return (
-    <section className="panel calendar-panel">
+    <section className={preview ? 'calendar-panel calendar-preview' : 'calendar-panel'}>
       <header className="cal-head">
-        <div>
-          <p className="eyebrow">YOUR CALENDAR</p>
-          <h2>活動カレンダー</h2>
-        </div>
-        <div className="month-nav">
-          <button aria-label="前月" onClick={() => shift(-1)}>
-            ‹
-          </button>
-          <strong>
+        <h2 className="section-title">
+          <DesignIcon name={preview ? 'login-calendar' : 'calendar'} />
+          活動カレンダー
+          {preview && <small>表示例</small>}
+        </h2>
+        {preview ? (
+          <strong className="preview-month">
             {year}年{m}月
           </strong>
-          <button aria-label="翌月" onClick={() => shift(1)}>
-            ›
-          </button>
-        </div>
-        <button aria-label="カレンダーを開閉" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? '⌃' : '⌄'}
-        </button>
+        ) : (
+          <>
+            <div className="month-nav">
+              <button
+                className="icon-button"
+                type="button"
+                aria-label="前月"
+                onClick={() => shift(-1)}
+              >
+                <DesignIcon name="previous" />
+              </button>
+              <strong>
+                {year}年 {m}月
+              </strong>
+              <button
+                className="icon-button"
+                type="button"
+                aria-label="翌月"
+                onClick={() => shift(1)}
+              >
+                <DesignIcon name="next" />
+              </button>
+            </div>
+            <div className="cal-actions">
+              <button
+                className="button secondary"
+                type="button"
+                onClick={() => {
+                  onMonthChange?.(currentMonth);
+                  setOpen(true);
+                }}
+              >
+                今日
+              </button>
+              <button
+                className="icon-button cal-collapse"
+                type="button"
+                aria-label="カレンダーを開閉"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+              >
+                <DesignIcon name="collapse" />
+              </button>
+            </div>
+          </>
+        )}
       </header>
       {open && (
         <div className="calendar-scroll">
@@ -71,6 +140,20 @@ export default function CalendarPanel({
               const days = Array.from({ length: 7 }, (_, i) => first + i);
               return (
                 <div className="week" key={w}>
+                  <div className="day-backgrounds" aria-hidden="true">
+                    {days.map((n) => (
+                      <span
+                        key={n}
+                        className={
+                          n < 1 || n > count
+                            ? 'outside-month'
+                            : n > 0 && n === today
+                              ? 'today-cell'
+                              : undefined
+                        }
+                      />
+                    ))}
+                  </div>
                   {draggedEvent && (
                     <div className="calendar-drop-grid">
                       {days.map((n) => {
@@ -102,9 +185,17 @@ export default function CalendarPanel({
                     </div>
                   )}
                   <div className="daynums">
-                    {days.map((n) => (
-                      <b key={n}>{n >= 1 && n <= count ? n : ''}</b>
-                    ))}
+                    {days.map((n) => {
+                      const isToday = n > 0 && n === today;
+                      return (
+                        <div key={n} className={n < 1 || n > count ? 'outside-date' : undefined}>
+                          <time dateTime={date(n)} aria-current={isToday ? 'date' : undefined}>
+                            {Number(date(n).slice(-2))}
+                          </time>
+                          {isToday && <small>今日</small>}
+                        </div>
+                      );
+                    })}
                   </div>
                   {goals.map((g) => {
                     const active = days.filter(
@@ -112,11 +203,7 @@ export default function CalendarPanel({
                     );
                     if (!active.length) return null;
                     return (
-                      <div
-                        className="lane"
-                        key={g.goalId}
-                        style={{ '--goal': g.color } as React.CSSProperties}
-                      >
+                      <div className="lane" key={g.goalId} style={goalStyle(g.color)}>
                         <span
                           title={g.name}
                           className="period"
@@ -128,23 +215,24 @@ export default function CalendarPanel({
                           );
                           return (
                             <span
-                              className={`calendar-date-target${matches.length ? ' has-events' : ''}`}
+                              className="calendar-date-target"
                               key={n}
                               style={{ gridColumn: n - first + 1 }}
                             >
                               {matches.map((e) => (
                                 <CalendarTask
-                                  key={`${e.todoId ?? e.title}-${e.date}`}
+                                  key={e.todoId}
                                   event={e}
-                                  onDragStart={(dragEvent, draggedEvent) => {
-                                    setDraggedEvent(draggedEvent);
+                                  onDragStart={(dragEvent) => {
+                                    setDraggedEvent(e);
                                     dragEvent.dataTransfer.setData(
                                       'text/calendar-event',
-                                      String(draggedEvent.todoId)
+                                      String(e.todoId)
                                     );
+                                    dragEvent.dataTransfer.effectAllowed = 'move';
                                   }}
                                   onDragEnd={() => setDraggedEvent(null)}
-                                  onClick={() => onEventClick?.(e)}
+                                  onClick={onEventClick ? () => onEventClick(e) : undefined}
                                 />
                               ))}
                             </span>
@@ -159,6 +247,19 @@ export default function CalendarPanel({
           </div>
         </div>
       )}
+      {preview && (
+        <ul className="preview-legend">
+          {goals.map((goal) => (
+            <li key={goal.goalId} style={goalStyle(goal.color)}>
+              {goal.name}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
+}
+
+function dateFromParts(year: number, month: number, day: number) {
+  return new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
 }

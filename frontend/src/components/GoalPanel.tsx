@@ -1,4 +1,7 @@
 import GoalDialog from './GoalDialog';
+import DesignIcon from './DesignIcon';
+import { goalStyle } from '../goalColors';
+
 export default function GoalPanel({
   goals,
   todos,
@@ -18,34 +21,47 @@ export default function GoalPanel({
   }) => void;
 }) {
   return (
-    <section className="panel goal-panel">
+    <section className="goal-panel">
       <div className="list-header">
-        <div>
-          <p className="eyebrow">GOAL MANAGEMENT</p>
-          <h2>目標を管理</h2>
-        </div>
-        <button className="button primary" onClick={onCreate}>
-          ＋ 目標を作成
+        <h2 className="section-title">
+          <DesignIcon name="flag" />
+          目標を管理
+        </h2>
+        <button className="button primary" type="button" onClick={onCreate}>
+          <DesignIcon name="add" />
+          目標を作成
         </button>
       </div>
       <div className="goal-grid">
         {goals.map((g) => {
-          const tasks = todos.filter((t) => t.goalId === g.id),
-            done = tasks.filter((t) => t.status === 'completed').length;
+          const tasks = todos.filter((t) => t.goalId === g.id);
+          const done = tasks.filter((t) => t.status === 'completed').length;
+          const percent = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
           return (
-            <button className="goal-tile" key={g.id} onClick={() => onSelect(g)}>
-              <strong>
-                <i style={{ background: g.color }} />
-                {g.name}
-              </strong>
+            <button
+              className="goal-tile"
+              type="button"
+              key={g.id}
+              onClick={() => onSelect(g)}
+              style={goalStyle(g.color)}
+            >
+              <span className="goal-name">
+                <i className="goal-swatch" aria-hidden="true" />
+                <strong>{g.name}</strong>
+                <span className="goal-more" aria-hidden="true">
+                  ⋯
+                </span>
+              </span>
               <small>
-                開始 {g.startDate.slice(5).replace('-', '/')} ・ 期限{' '}
-                {g.dueDate.slice(5).replace('-', '/')}{' '}
-                <b>
-                  {done} / {tasks.length}
-                </b>
+                {g.startDate.slice(5).replace('-', '/')} – {g.dueDate.slice(5).replace('-', '/')}
               </small>
-              <progress max={tasks.length || 1} value={done} />
+              <span className="goal-progress">
+                <span>
+                  <b>{done}</b> / {tasks.length}
+                </span>
+                <strong>{percent}%</strong>
+              </span>
+              <progress aria-label={g.name + 'の進捗'} max={tasks.length || 1} value={done} />
             </button>
           );
         })}

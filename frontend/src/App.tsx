@@ -13,6 +13,7 @@ import {
 import GoalPanel from './components/GoalPanel';
 
 import ThemeToggle from './components/ThemeToggle';
+import DesignIcon from './components/DesignIcon';
 import LoginLanding from './components/LoginLanding';
 
 function App() {
@@ -72,7 +73,6 @@ function App() {
     editTodo,
     updateTodo,
     deleteTodo,
-    editCompletion,
     moveCompletion,
     saveCompletionEditor,
     saveTodoEditor,
@@ -156,14 +156,19 @@ function App() {
       )}
       <header className="hero">
         <div className="hero-top">
-          <ThemeToggle
-            theme={theme}
-            onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          />
-          <strong>Passkey Task Manager</strong>
-          <button className="button primary" type="button" onClick={logout}>
-            ログアウト
-          </button>
+          <strong className="brand">
+            <DesignIcon name="mark" />
+            やることボード
+          </strong>
+          <div className="hero-actions">
+            <ThemeToggle
+              theme={theme}
+              onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            />
+            <button className="logout-button" type="button" onClick={logout}>
+              <DesignIcon name="logout" /> ログアウト
+            </button>
+          </div>
         </div>
       </header>
       <CalendarPanel
@@ -223,9 +228,7 @@ function App() {
         onDragChange={setDraggedTodo}
         onReorder={reorderTodo}
         onEdit={editTodo}
-        onDelete={deleteTodo}
         onStatusChange={updateTodo}
-        onCompletionEdit={editCompletion}
       />
     </main>
   );

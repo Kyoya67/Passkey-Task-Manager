@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import CalendarPanel from './CalendarPanel';
 import GoalPanel from './GoalPanel';
+import type { CalendarEvent } from '../types';
 
 const goal = {
   id: 3,
@@ -17,7 +20,13 @@ function render(element) {
 }
 describe('dashboard', () => {
   it('clips a goal period at month and week boundaries and groups the records on their date', () => {
-    const events = ['復習', '模試'].map((title) => ({ title, date: '2026-12-09', goalId: 3 }));
+    const events = ['復習', '模試'].map<CalendarEvent>((title, index) => ({
+      todoId: index + 1,
+      title,
+      date: '2026-12-09',
+      goalId: 3,
+      type: 'todo_planned',
+    }));
     const root = render(
       <CalendarPanel
         onMonthChange={() => {}}
@@ -35,6 +44,37 @@ describe('dashboard', () => {
     expect(record.style.gridColumn).toBe('4');
     expect(record.textContent).toBe('復習模試');
   });
+  it.each(['todo_planned', 'todo_completed'] as const)(
+    'lets a %s event move only within its goal period',
+    (type) => {
+      const container = document.createElement('div');
+      const root = createRoot(container);
+      const task = { todoId: 1, goalId: 3, title: '復習', date: '2026-12-08', type };
+      const onEventMove = vi.fn();
+      flushSync(() =>
+        root.render(
+          <CalendarPanel
+            month="2026-12"
+            goals={[{ ...goal, goalId: 3 }]}
+            events={[task]}
+            onEventClick={vi.fn()}
+            onEventMove={onEventMove}
+          />
+        )
+      );
+      const drag = new Event('dragstart', { bubbles: true });
+      Object.defineProperty(drag, 'dataTransfer', { value: { setData: vi.fn() } });
+      flushSync(() => container.querySelector('.calendar-event-link').dispatchEvent(drag));
+      expect(container.querySelector('[data-date="2026-12-10"]')).toBeNull();
+      flushSync(() =>
+        container
+          .querySelector('[data-date="2026-12-09"]')
+          .dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }))
+      );
+      expect(onEventMove).toHaveBeenCalledExactlyOnceWith(task, '2026-12-09');
+      root.unmount();
+    }
+  );
   it('counts tasks for the selected goal and prevents shortening its period past a recorded task', () => {
     const todos = [
       { goalId: 3, status: 'completed', completedOn: '2026-11-25' },
@@ -66,6 +106,6 @@ describe('dashboard', () => {
     const save = root.querySelector<HTMLButtonElement>('.modal-actions button[type=submit]');
     expect(save.disabled).toBe(true);
     expect(save.form).toBe(root.querySelector('.goal-dialog'));
-    expect(root.querySelector('.add-in-goal').nextElementSibling).toBe(save.parentElement);
+    expect(root.querySelector('.add-in-goal').previousElementSibling).toBe(save.parentElement);
   });
 });

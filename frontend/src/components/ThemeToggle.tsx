@@ -6,7 +6,8 @@ export default function ThemeToggle({ theme, onToggle }) {
       onClick={onToggle}
       aria-label="テーマを切り替える"
     >
-      {theme === 'dark' ? '☀' : '☾'}
+      <DesignIcon name={theme === 'dark' ? 'sun' : 'moon'} />
     </button>
   );
 }
+import DesignIcon from './DesignIcon';
