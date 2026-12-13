@@ -34,7 +34,7 @@ function TextField({ label, value, onChange }) {
 function DateField({ label, value, onChange }) {
   return (
     <Field label={label}>
-      <input type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+      <input required type="date" value={value} onChange={(e) => onChange(e.target.value)} />
     </Field>
   );
 }

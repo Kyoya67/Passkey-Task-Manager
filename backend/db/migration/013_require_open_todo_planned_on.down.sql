@@ -1,0 +1,1 @@
+ALTER TABLE todos DROP CONSTRAINT todos_open_tasks_require_planned_on;

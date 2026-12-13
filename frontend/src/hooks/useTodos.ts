@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { Todo } from '../types';
 import { request } from '../services/api';
+
+const localToday = () =>
+  new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+
 export function useTodos({ editor, setEditor, load }) {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [title, setTitle] = useState('');
@@ -31,9 +35,7 @@ export function useTodos({ editor, setEditor, load }) {
       return;
     }
     try {
-      const plannedOn = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000)
-        .toISOString()
-        .slice(0, 10);
+      const plannedOn = localToday();
       await request('/todos', {
         method: 'POST',
         body: JSON.stringify({ title: title.trim(), goalId: Number(goalId), plannedOn }),
@@ -65,7 +67,7 @@ export function useTodos({ editor, setEditor, load }) {
           ...todo,
           status,
           completedOn: status === 'in_progress' ? null : todo.completedOn,
-          plannedOn: status === 'completed' ? null : todo.plannedOn,
+          plannedOn: status === 'completed' ? null : todo.plannedOn || localToday(),
         }
       : null;
     if (optimistic) {
@@ -88,7 +90,7 @@ export function useTodos({ editor, setEditor, load }) {
         body: JSON.stringify({
           title: todo.title,
           status,
-          plannedOn: status === 'completed' ? null : todo.plannedOn,
+          plannedOn: status === 'completed' ? null : todo.plannedOn || localToday(),
         }),
       });
     } catch (error) {
@@ -143,7 +145,7 @@ export function useTodos({ editor, setEditor, load }) {
     event.preventDefault();
     if (!editor || editor.type !== 'todo') return;
     const { target, values } = editor;
-    if (!values.title.trim()) {
+    if (!values.title.trim() || (values.status !== 'completed' && !values.plannedOn)) {
       return;
     }
     try {
@@ -152,7 +154,7 @@ export function useTodos({ editor, setEditor, load }) {
         body: JSON.stringify({
           title: values.title.trim(),
           status: values.status,
-          plannedOn: values.status === 'completed' ? null : values.plannedOn || null,
+          plannedOn: values.status === 'completed' ? null : values.plannedOn || localToday(),
         }),
       });
       setEditor(null);

@@ -74,6 +74,17 @@ func TestServiceMove(t *testing.T) {
 }
 
 func TestServiceCreate(t *testing.T) {
+	t.Run("rejects missing planned date", func(t *testing.T) {
+		called := false
+		repository := &fakeRepository{createFn: func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error) {
+			called = true
+			return sqlc.Todo{}, nil
+		}}
+		_, err := NewService(repository).Create(context.Background(), testUserID, "todo", "", 1)
+		if !errors.Is(err, ErrInvalidPlannedOn) || called {
+			t.Fatalf("err=%v called=%v", err, called)
+		}
+	})
 	t.Run("rejects invalid status", func(t *testing.T) {
 		repository := &fakeRepository{createFn: func(context.Context, [16]byte, string, string, int64) (sqlc.Todo, error) {
 			t.Fatal("repository should not be called")
@@ -109,7 +120,7 @@ func TestServiceCreate(t *testing.T) {
 			return sqlc.Todo{}, nil
 		}}
 
-		if _, err := NewService(repository).Create(context.Background(), testUserID, "todo", "", 1); err != nil {
+		if _, err := NewService(repository).Create(context.Background(), testUserID, "todo", "", 1, time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC)); err != nil {
 			t.Fatal(err)
 		}
 		if got != "todo" {
@@ -167,7 +178,7 @@ func TestServiceUpdateAndDelete(t *testing.T) {
 			}
 			return sqlc.Todo{}, nil
 		}}
-		if _, err := NewService(repository).Update(context.Background(), testUserID, 1, "todo", StatusInProgress); err != nil {
+		if _, err := NewService(repository).Update(context.Background(), testUserID, 1, "todo", StatusInProgress, time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC)); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -188,7 +199,7 @@ func TestServiceUpdateAndDelete(t *testing.T) {
 			deleteFn: func(context.Context, [16]byte, int64) error { return pgx.ErrNoRows },
 		}
 		service := NewService(repository)
-		if _, err := service.Update(context.Background(), testUserID, 1, "todo", ""); !errors.Is(err, ErrNotFound) {
+		if _, err := service.Update(context.Background(), testUserID, 1, "todo", StatusCompleted); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("update err=%v", err)
 		}
 		if err := service.Delete(context.Background(), testUserID, 1); !errors.Is(err, ErrNotFound) {

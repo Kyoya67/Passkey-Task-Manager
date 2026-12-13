@@ -645,6 +645,7 @@ components:
       required:
         - title
         - goalId
+        - plannedOn
       properties:
         title:
           type: string
@@ -656,7 +657,10 @@ components:
           format: int64
           minimum: 1
           description: 所属する目標のID
-        plannedOn: {type: string, format: date, nullable: true}
+        plannedOn:
+          type: string
+          format: date
+          nullable: true
         status:
           $ref: '#/components/schemas/TodoStatus'
 
