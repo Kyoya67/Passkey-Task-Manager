@@ -57,20 +57,26 @@ export function useTodos({ editor, setEditor, load }) {
   };
   const updateTodo = async (todo, status = todo.status) => {
     const previous = todos.find((item) => item.id === todo.id);
-    if (previous && status !== previous.status) {
-      setTodos((current) => {
-        const moved = {
+    const optimistic = previous
+      ? {
           ...previous,
+          ...todo,
           status,
-          completedOn: status === 'in_progress' ? null : previous.completedOn,
-          plannedOn: status === 'completed' ? null : previous.plannedOn,
-        };
+          completedOn: status === 'in_progress' ? null : todo.completedOn,
+          plannedOn: status === 'completed' ? null : todo.plannedOn,
+        }
+      : null;
+    if (optimistic) {
+      setTodos((current) => {
+        if (status === previous.status) {
+          return current.map((item) => (item.id === todo.id ? optimistic : item));
+        }
         const next = current.filter((item) => item.id !== todo.id);
         const lastInStatus = next.reduce(
           (last, item, index) => (item.status === status ? index : last),
           -1
         );
-        next.splice(lastInStatus + 1, 0, moved);
+        next.splice(lastInStatus + 1, 0, optimistic);
         return next;
       });
     }
@@ -84,10 +90,8 @@ export function useTodos({ editor, setEditor, load }) {
         }),
       });
     } catch (error) {
-      if (previous && status !== previous.status) {
-        setTodos((current) =>
-          current.map((item) => (item.id === todo.id && item.status === status ? previous : item))
-        );
+      if (previous) {
+        setTodos((current) => current.map((item) => (item.id === todo.id ? previous : item)));
       }
       console.error('タスクの更新に失敗しました', error);
       return false;
