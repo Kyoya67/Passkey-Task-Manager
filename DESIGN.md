@@ -341,7 +341,7 @@ CIではAWSへのデプロイは行わず、コードとTerraform構成の静的
 - `backend/`、`api/`、`infra/`またはCD設定に変更がある場合：バックエンドイメージをコミットハッシュでECRへpushし、ECSタスク定義とServiceを更新する。
 - `backend/db/migration/`に変更がある場合：上記のバックエンドジョブ内でマイグレーション用イメージをECRへpushし、ECSワンショットタスクで適用する。成功後にバックエンドをデプロイする。
 - Lightsail向けCDでは、`backend/db/migration/`に変更がある場合、マイグレーション用イメージをECRへpushし、バックエンド更新前にLightsailでpull・ワンショット実行する。手動実行時は`run_migration`入力で実行可否を選択する。
-- フロントエンドはGitHubに接続したAmplify Hostingがmainから自動デプロイする。ルートのamplify.ymlに従ってfrontendで依存をインストールし、Viteでビルドしたdistを公開する。リポジトリ接続済みアプリはCreateDeploymentによるZIP配信を受け付けないため、このビルド設定をリポジトリで管理する。
+- フロントエンドはGitHubに接続したAmplify Hostingがmainから自動デプロイする。ビルド設定はAmplifyアプリ側で管理し、frontendで依存をインストールしてViteでビルドしたdistを公開する。
 
 ### 活動カレンダーと目標別の進捗表示
 
