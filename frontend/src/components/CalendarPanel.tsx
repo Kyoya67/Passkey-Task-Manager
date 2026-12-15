@@ -61,7 +61,6 @@ export default function CalendarPanel({
   todos = [],
   onEventClick,
   onEventMove,
-  preview = false,
 }: {
   month: string;
   onMonthChange?: (month: string) => void;
@@ -70,7 +69,6 @@ export default function CalendarPanel({
   todos?: Pick<Todo, 'id' | 'status'>[];
   onEventClick?: (event: CalendarEvent) => void;
   onEventMove?: (event: CalendarEvent, date: string) => void;
-  preview?: boolean;
 }) {
   const [open, setOpen] = useState(true);
   const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
@@ -80,56 +78,37 @@ export default function CalendarPanel({
   const date = (n) => dateFromParts(year, m - 1, n);
   const now = new Date();
   const currentMonth = dateFromParts(now.getFullYear(), now.getMonth(), 1).slice(0, 7);
-  const today = !preview && month === currentMonth ? now.getDate() : 0;
+  const today = month === currentMonth ? now.getDate() : 0;
   const shift = (n) => onMonthChange?.(dateFromParts(year, m - 1 + n, 1).slice(0, 7));
   return (
-    <section className={preview ? 'calendar-panel calendar-preview' : 'calendar-panel'}>
+    <section className="calendar-panel">
       <header className="cal-head">
         <h2 className="section-title">
-          <DesignIcon name={preview ? 'login-calendar' : 'calendar'} />
+          <DesignIcon name="calendar" />
           活動カレンダー
-          {preview && <small>表示例</small>}
         </h2>
-        {preview ? (
-          <strong className="preview-month">
-            {year}年{m}月
+        <div className="month-nav">
+          <button className="icon-button" type="button" aria-label="前月" onClick={() => shift(-1)}>
+            <DesignIcon name="previous" />
+          </button>
+          <strong>
+            {year}年 {m}月
           </strong>
-        ) : (
-          <>
-            <div className="month-nav">
-              <button
-                className="icon-button"
-                type="button"
-                aria-label="前月"
-                onClick={() => shift(-1)}
-              >
-                <DesignIcon name="previous" />
-              </button>
-              <strong>
-                {year}年 {m}月
-              </strong>
-              <button
-                className="icon-button"
-                type="button"
-                aria-label="翌月"
-                onClick={() => shift(1)}
-              >
-                <DesignIcon name="next" />
-              </button>
-            </div>
-            <div className="cal-actions">
-              <button
-                className="icon-button cal-collapse"
-                type="button"
-                aria-label="カレンダーを開閉"
-                aria-expanded={open}
-                onClick={() => setOpen(!open)}
-              >
-                <DesignIcon name="collapse" />
-              </button>
-            </div>
-          </>
-        )}
+          <button className="icon-button" type="button" aria-label="翌月" onClick={() => shift(1)}>
+            <DesignIcon name="next" />
+          </button>
+        </div>
+        <div className="cal-actions">
+          <button
+            className="icon-button cal-collapse"
+            type="button"
+            aria-label="カレンダーを開閉"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            <DesignIcon name="collapse" />
+          </button>
+        </div>
       </header>
       <div className="calendar-reveal" data-open={open}>
         <div className="calendar-reveal-inner">
@@ -263,15 +242,6 @@ export default function CalendarPanel({
           </div>
         </div>
       </div>
-      {preview && (
-        <ul className="preview-legend">
-          {goals.map((goal) => (
-            <li key={goal.goalId} style={goalStyle(goal.color)}>
-              {goal.name}
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

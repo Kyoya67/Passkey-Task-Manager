@@ -653,8 +653,7 @@ input::placeholder {
   font-weight: 700;
 }
 
-.task-tag::before,
-.preview-legend li::before {
+.task-tag::before {
   content: '';
   display: inline-block;
   width: 8px;
