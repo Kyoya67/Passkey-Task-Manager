@@ -175,6 +175,7 @@ function App() {
         month={month}
         onMonthChange={setMonth}
         events={calendar.events}
+        todos={todos}
         goals={calendar.goals}
         onEventClick={(event) =>
           event.type === 'todo_planned'

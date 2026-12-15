@@ -191,8 +191,7 @@ button {
 }
 
 [data-theme='dark'] .theme-toggle .icon-shared,
-[data-theme='dark'] .landing-action .icon-shared,
-.calendar-event-check .design-icon .icon-shared {
+[data-theme='dark'] .landing-action .icon-shared {
   filter: none;
 }
 

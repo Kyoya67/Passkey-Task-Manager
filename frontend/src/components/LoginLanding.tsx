@@ -32,10 +32,31 @@ const exampleEvents: CalendarEvent[] = [
   { todoId: 1, goalId: 1, date: '2026-12-03', title: '学習計画を作成', type: 'todo_completed' },
   { todoId: 2, goalId: 1, date: '2026-12-09', title: '問題集を復習', type: 'todo_completed' },
   { todoId: 3, goalId: 2, date: '2026-12-10', title: '構成を決定', type: 'todo_completed' },
-  { todoId: 4, goalId: 2, date: '2026-12-15', title: 'ページを制作', type: 'todo_completed' },
+  {
+    todoId: 4,
+    goalId: 2,
+    date: '2026-12-15',
+    title: 'ページを制作',
+    type: 'todo_planned',
+    status: 'in_progress',
+  },
   { todoId: 5, goalId: 3, date: '2026-12-18', title: '第1章を読む', type: 'todo_completed' },
-  { todoId: 6, goalId: 2, date: '2026-12-23', title: '写真を選定', type: 'todo_completed' },
-  { todoId: 7, goalId: 3, date: '2026-12-28', title: '感想を記録', type: 'todo_completed' },
+  {
+    todoId: 6,
+    goalId: 2,
+    date: '2026-12-23',
+    title: '写真を選定',
+    type: 'todo_planned',
+    status: 'in_progress',
+  },
+  {
+    todoId: 7,
+    goalId: 3,
+    date: '2026-12-28',
+    title: '感想を記録',
+    type: 'todo_planned',
+    status: 'not_started',
+  },
 ];
 
 export default function LoginLanding({

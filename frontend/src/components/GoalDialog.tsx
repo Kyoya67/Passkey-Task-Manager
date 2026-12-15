@@ -125,9 +125,9 @@ export default function GoalDialog({
         <form className="add-in-goal" onSubmit={createTodo}>
           <h3>タスクを追加</h3>
           <label>
-            タスク名
             <input
               required
+              aria-label="タスク名"
               placeholder="例：第6章を読む"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
