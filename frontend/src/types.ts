@@ -21,4 +21,5 @@ export interface CalendarEvent {
   title: string;
   date: string;
   type: 'todo_completed' | 'todo_planned';
+  status?: Todo['status'];
 }

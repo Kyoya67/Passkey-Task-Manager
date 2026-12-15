@@ -2,6 +2,7 @@ export default function TodoCard({ todo, goalName, goalColor, onDragChange, onDr
   return (
     <article
       className="todo"
+      data-status={todo.status}
       style={goalStyle(goalColor)}
       draggable
       onDragStart={(event) => {

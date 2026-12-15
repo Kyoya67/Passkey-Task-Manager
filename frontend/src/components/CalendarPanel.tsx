@@ -1,35 +1,47 @@
 import { useState } from 'react';
 import DesignIcon from './DesignIcon';
 import { goalStyle } from '../goalColors';
-import type { CalendarEvent, Goal } from '../types';
+import type { CalendarEvent, Goal, Todo } from '../types';
 
 function CalendarTask({
   event,
+  status,
   onClick,
   onDragStart,
   onDragEnd,
 }: {
   event: CalendarEvent;
+  status: Todo['status'];
   onClick?: () => void;
   onDragStart: (event: React.DragEvent<HTMLButtonElement>) => void;
   onDragEnd: () => void;
 }) {
   const content = (
     <>
-      {event.type === 'todo_completed' && (
-        <span className="calendar-event-check" aria-hidden="true">
-          <DesignIcon name="check" />
-        </span>
-      )}
+      <span
+        className={`calendar-event-status calendar-event-status--${status}`}
+        role="img"
+        aria-label={
+          status === 'completed' ? '完了' : status === 'in_progress' ? '進行中' : '未着手'
+        }
+      >
+        {status === 'completed' && <DesignIcon name="check" />}
+      </span>
       <span className="calendar-event-title">{event.title}</span>
     </>
   );
-  if (!onClick) return <span className="calendar-event-link">{content}</span>;
+  if (!onClick)
+    return (
+      <span className="calendar-event-link" data-event-type={event.type}>
+        {content}
+      </span>
+    );
 
   return (
     <button
       type="button"
       className="calendar-event-link"
+      data-event-type={event.type}
       title={event.title}
       draggable
       onDragStart={onDragStart}
@@ -46,6 +58,7 @@ export default function CalendarPanel({
   onMonthChange,
   goals = [],
   events = [],
+  todos = [],
   onEventClick,
   onEventMove,
   preview = false,
@@ -54,6 +67,7 @@ export default function CalendarPanel({
   onMonthChange?: (month: string) => void;
   goals?: (Omit<Goal, 'id'> & { goalId: number })[];
   events?: CalendarEvent[];
+  todos?: Pick<Todo, 'id' | 'status'>[];
   onEventClick?: (event: CalendarEvent) => void;
   onEventMove?: (event: CalendarEvent, date: string) => void;
   preview?: boolean;
@@ -105,16 +119,6 @@ export default function CalendarPanel({
             </div>
             <div className="cal-actions">
               <button
-                className="button secondary"
-                type="button"
-                onClick={() => {
-                  onMonthChange?.(currentMonth);
-                  setOpen(true);
-                }}
-              >
-                今日
-              </button>
-              <button
                 className="icon-button cal-collapse"
                 type="button"
                 aria-label="カレンダーを開閉"
@@ -127,126 +131,138 @@ export default function CalendarPanel({
           </>
         )}
       </header>
-      {open && (
-        <div className="calendar-scroll">
-          <div className="month-grid">
-            <div className="weekdays">
-              {Array.from('日月火水木金土').map((d) => (
-                <b key={d}>{d}</b>
-              ))}
-            </div>
-            {Array.from({ length: Math.ceil((offset + count) / 7) }, (_, w) => {
-              const first = 1 - offset + w * 7;
-              const days = Array.from({ length: 7 }, (_, i) => first + i);
-              return (
-                <div className="week" key={w}>
-                  <div className="day-backgrounds" aria-hidden="true">
-                    {days.map((n) => (
-                      <span
-                        key={n}
-                        className={
-                          n < 1 || n > count
-                            ? 'outside-month'
-                            : n > 0 && n === today
-                              ? 'today-cell'
-                              : undefined
-                        }
-                      />
-                    ))}
-                  </div>
-                  {draggedEvent && (
-                    <div className="calendar-drop-grid">
+      <div className="calendar-reveal" data-open={open}>
+        <div className="calendar-reveal-inner">
+          <div className="calendar-scroll">
+            <div className="month-grid">
+              <div className="weekdays">
+                {Array.from('日月火水木金土').map((d) => (
+                  <b key={d}>{d}</b>
+                ))}
+              </div>
+              {Array.from({ length: Math.ceil((offset + count) / 7) }, (_, w) => {
+                const first = 1 - offset + w * 7;
+                const days = Array.from({ length: 7 }, (_, i) => first + i);
+                return (
+                  <div className="week" key={w}>
+                    <div className="day-backgrounds" aria-hidden="true">
+                      {days.map((n) => (
+                        <span
+                          key={n}
+                          className={
+                            n < 1 || n > count
+                              ? 'outside-month'
+                              : n > 0 && n === today
+                                ? 'today-cell'
+                                : undefined
+                          }
+                        />
+                      ))}
+                    </div>
+                    {draggedEvent && (
+                      <div className="calendar-drop-grid">
+                        {days.map((n) => {
+                          const targetDate = date(n);
+                          const goal = goals.find((goal) => goal.goalId === draggedEvent.goalId);
+                          if (
+                            !goal ||
+                            n < 1 ||
+                            n > count ||
+                            targetDate < goal.startDate ||
+                            targetDate > goal.dueDate
+                          )
+                            return null;
+                          return (
+                            <div
+                              key={n}
+                              data-date={targetDate}
+                              style={{ gridColumn: n - first + 1 }}
+                              onDragOver={(event) => event.preventDefault()}
+                              onDrop={(event) => {
+                                event.preventDefault();
+                                if (targetDate !== draggedEvent.date)
+                                  onEventMove?.(draggedEvent, targetDate);
+                                setDraggedEvent(null);
+                              }}
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+                    <div className="daynums">
                       {days.map((n) => {
-                        const targetDate = date(n);
-                        const goal = goals.find((goal) => goal.goalId === draggedEvent.goalId);
-                        if (
-                          !goal ||
-                          n < 1 ||
-                          n > count ||
-                          targetDate < goal.startDate ||
-                          targetDate > goal.dueDate
-                        )
-                          return null;
+                        const isToday = n > 0 && n === today;
                         return (
-                          <div
-                            key={n}
-                            data-date={targetDate}
-                            style={{ gridColumn: n - first + 1 }}
-                            onDragOver={(event) => event.preventDefault()}
-                            onDrop={(event) => {
-                              event.preventDefault();
-                              if (targetDate !== draggedEvent.date)
-                                onEventMove?.(draggedEvent, targetDate);
-                              setDraggedEvent(null);
-                            }}
-                          />
+                          <div key={n} className={n < 1 || n > count ? 'outside-date' : undefined}>
+                            <time dateTime={date(n)} aria-current={isToday ? 'date' : undefined}>
+                              {Number(date(n).slice(-2))}
+                            </time>
+                            {isToday && <small>今日</small>}
+                          </div>
                         );
                       })}
                     </div>
-                  )}
-                  <div className="daynums">
-                    {days.map((n) => {
-                      const isToday = n > 0 && n === today;
+                    {goals.map((g) => {
+                      const active = days.filter(
+                        (n) =>
+                          n >= 1 && n <= count && date(n) >= g.startDate && date(n) <= g.dueDate
+                      );
+                      if (!active.length) return null;
                       return (
-                        <div key={n} className={n < 1 || n > count ? 'outside-date' : undefined}>
-                          <time dateTime={date(n)} aria-current={isToday ? 'date' : undefined}>
-                            {Number(date(n).slice(-2))}
-                          </time>
-                          {isToday && <small>今日</small>}
+                        <div className="lane" key={g.goalId} style={goalStyle(g.color)}>
+                          <span
+                            title={g.name}
+                            className="period"
+                            style={{
+                              gridColumn: active[0] - first + 1 + ' / span ' + active.length,
+                            }}
+                          />
+                          {active.map((n) => {
+                            const matches = events.filter(
+                              (e) => e.goalId === g.goalId && e.date === date(n)
+                            );
+                            return (
+                              <span
+                                className="calendar-date-target"
+                                key={n}
+                                style={{ gridColumn: n - first + 1 }}
+                              >
+                                {matches.map((e) => (
+                                  <CalendarTask
+                                    key={e.todoId}
+                                    event={e}
+                                    status={
+                                      e.type === 'todo_completed'
+                                        ? 'completed'
+                                        : (todos.find((todo) => todo.id === e.todoId)?.status ??
+                                          e.status ??
+                                          'not_started')
+                                    }
+                                    onDragStart={(dragEvent) => {
+                                      setDraggedEvent(e);
+                                      dragEvent.dataTransfer.setData(
+                                        'text/calendar-event',
+                                        String(e.todoId)
+                                      );
+                                      dragEvent.dataTransfer.effectAllowed = 'move';
+                                    }}
+                                    onDragEnd={() => setDraggedEvent(null)}
+                                    onClick={onEventClick ? () => onEventClick(e) : undefined}
+                                  />
+                                ))}
+                              </span>
+                            );
+                          })}
                         </div>
                       );
                     })}
                   </div>
-                  {goals.map((g) => {
-                    const active = days.filter(
-                      (n) => n >= 1 && n <= count && date(n) >= g.startDate && date(n) <= g.dueDate
-                    );
-                    if (!active.length) return null;
-                    return (
-                      <div className="lane" key={g.goalId} style={goalStyle(g.color)}>
-                        <span
-                          title={g.name}
-                          className="period"
-                          style={{ gridColumn: active[0] - first + 1 + ' / span ' + active.length }}
-                        />
-                        {active.map((n) => {
-                          const matches = events.filter(
-                            (e) => e.goalId === g.goalId && e.date === date(n)
-                          );
-                          return (
-                            <span
-                              className="calendar-date-target"
-                              key={n}
-                              style={{ gridColumn: n - first + 1 }}
-                            >
-                              {matches.map((e) => (
-                                <CalendarTask
-                                  key={e.todoId}
-                                  event={e}
-                                  onDragStart={(dragEvent) => {
-                                    setDraggedEvent(e);
-                                    dragEvent.dataTransfer.setData(
-                                      'text/calendar-event',
-                                      String(e.todoId)
-                                    );
-                                    dragEvent.dataTransfer.effectAllowed = 'move';
-                                  }}
-                                  onDragEnd={() => setDraggedEvent(null)}
-                                  onClick={onEventClick ? () => onEventClick(e) : undefined}
-                                />
-                              ))}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
-      )}
+      </div>
       {preview && (
         <ul className="preview-legend">
           {goals.map((goal) => (
