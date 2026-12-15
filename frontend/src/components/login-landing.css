@@ -138,34 +138,12 @@
   margin-top: 1.4cqw;
 }
 
-.guide-calendar {
-  border: 0;
+.guide-calendar .guide-art img {
+  width: 100%;
 }
 
 .guide-calendar figcaption {
-  position: absolute;
-  bottom: 1.65cqw;
-}
-
-/* These status layers sit outside the exported calendar frame in Figma. */
-.guide-markers {
-  --ring: url('../assets/guide/progress-ring-light.svg');
-  --half: url('../assets/guide/progress-fill-light.svg');
-  --idle: url('../assets/guide/idle-light.svg');
-  position: absolute;
-  inset: 0;
-  background:
-    var(--ring) 31.03cqw 36.39cqw / 1.374cqw 1.374cqw no-repeat,
-    var(--half) 31.72cqw 36.39cqw / 0.687cqw 1.374cqw no-repeat,
-    var(--ring) 17.57cqw 58.23cqw / 1.374cqw 1.374cqw no-repeat,
-    var(--half) 18.26cqw 58.23cqw / 0.687cqw 1.374cqw no-repeat,
-    var(--idle) 44.39cqw 47.42cqw / 1.57cqw 1.57cqw no-repeat;
-}
-
-[data-theme='dark'] .guide-markers {
-  --ring: url('../assets/guide/progress-ring-dark.svg');
-  --half: url('../assets/guide/progress-fill-dark.svg');
-  --idle: url('../assets/guide/idle-dark.svg');
+  display: none;
 }
 
 .guide-controls {
@@ -220,20 +198,6 @@
     align-content: start;
     padding-top: 2.6cqw;
     gap: 2.6cqw;
-  }
-
-  .guide-calendar {
-    padding: 0;
-    gap: 0;
-    background: var(--guide-line);
-  }
-
-  [data-theme='dark'] .guide-calendar {
-    background: var(--guide-bg);
-  }
-
-  .guide-calendar figcaption {
-    position: static;
   }
 
   .guide-board {
