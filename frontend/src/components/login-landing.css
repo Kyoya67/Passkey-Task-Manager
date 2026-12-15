@@ -146,6 +146,27 @@
   display: none;
 }
 
+.guide-markers {
+  --progress-ring: url('../assets/guide/progress-ring-light.svg');
+  --progress-fill: url('../assets/guide/progress-fill-light.svg');
+  --not-started: url('../assets/guide/idle-light.svg');
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    var(--progress-ring) 31.03cqw 36.39cqw / 1.374cqw 1.374cqw no-repeat,
+    var(--progress-fill) 31.72cqw 36.39cqw / 0.687cqw 1.374cqw no-repeat,
+    var(--progress-ring) 17.57cqw 58.23cqw / 1.374cqw 1.374cqw no-repeat,
+    var(--progress-fill) 18.26cqw 58.23cqw / 0.687cqw 1.374cqw no-repeat,
+    var(--not-started) 44.39cqw 47.42cqw / 1.57cqw 1.57cqw no-repeat;
+}
+
+[data-theme='dark'] .guide-markers {
+  --progress-ring: url('../assets/guide/progress-ring-dark.svg');
+  --progress-fill: url('../assets/guide/progress-fill-dark.svg');
+  --not-started: url('../assets/guide/idle-dark.svg');
+}
+
 .guide-controls {
   display: grid;
   grid-template-columns: 38px 106fr 134fr 172fr 190fr 38px;
