@@ -150,7 +150,7 @@ jobs:
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           audience: ${{ secrets.TS_AUDIENCE }}
-          tags: tag:passkey-todo-cd
+          tags: tag:Passkey-Task-Manager-CD
           ping: ${{ vars.LIGHTSAIL_HOST }}
 
       - name: Configure SSH
@@ -233,7 +233,6 @@ jobs:
           elif migration_image_file.is_file() and migration_image_file.read_text().strip():
               migration_image = migration_image_file.read_text().strip()
           else:
-              # compose.lightsail.yaml references MIGRATION_IMAGE even when its profile is inactive.
               migration_image = 'busybox:1.36'
           env['MIGRATION_IMAGE'] = migration_image
 
@@ -245,8 +244,6 @@ jobs:
           if data['migration_changed']:
               compose('pull', 'migration')
 
-          # Apply schema changes before starting the new backend image.
-          # subprocess.run(check=True) stops the deployment when migration fails.
           if data['migration_changed']:
               compose('run', '--rm', 'migration', 'up')
 
@@ -276,8 +273,6 @@ jobs:
           COMPOSE_CHANGED: ${{ steps.changes.outputs.compose }}
         run: |
           set -euo pipefail
-          # Get all parameters under /kyoya67-todo/ (including SecureString values).
-          # ECS-only connection settings are NOT passed to Lightsail.
           parameters_json="$(aws ssm get-parameters-by-path \
             --path "${SSM_PARAMETER_PATH}" \
             --with-decryption \
