@@ -150,7 +150,7 @@ jobs:
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           audience: ${{ secrets.TS_AUDIENCE }}
-          tags: tag:Passkey-Task-Manager-CD
+          tags: tag:passkey-task-manager-cd
           ping: ${{ vars.LIGHTSAIL_HOST }}
 
       - name: Configure SSH
