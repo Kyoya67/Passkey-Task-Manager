@@ -212,8 +212,8 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 <div class="node" style="left:370px;top:100px;width:200px"><div class="tile bare"><img src="%%ICON_amplify%%" alt=""></div><div class="name"><span>AWS Amplify</span></div><div class="role"><span>frontend hosting</span></div></div>
 <div class="node" style="left:700px;top:100px;width:200px"><div class="tile bare"><img src="%%ICON_route53%%" alt=""></div><div class="name"><span>Amazon Route 53</span></div><div class="role"><span>API A record</span></div></div>
 <div class="node" style="left:370px;top:450px;width:200px"><div class="tile nginx-logo"><img src="nginx-logo.svg" alt=""></div><div class="name"><span>Nginx</span></div><div class="role"><span>TLS / HTTP → HTTPS</span></div></div>
-<div class="node" style="left:370px;top:630px;width:200px"><div class="tile "><img src="%%ICON_migration%%" alt=""></div><div class="name"><span>Certbot</span></div><div class="role"><span>HTTP-01 / renew</span></div></div>
-<div class="node" style="left:660px;top:450px;width:200px"><div class="tile "><img src="%%ICON_backend%%" alt=""></div><div class="name"><span>バックエンド</span></div><div class="role"><span>Go / Echo · :8080</span></div></div>
+<div class="node" style="left:370px;top:630px;width:200px"><div class="tile "><img src="./certbot-logo.svg" alt=""></div><div class="name"><span>Certbot</span></div><div class="role"><span>HTTP-01 / renew</span></div></div>
+<div class="node" style="left:660px;top:450px;width:200px"><div class="tile "><img src="./go-logo.svg" alt=""></div><div class="name"><span>バックエンド</span></div><div class="role"><span>Go / Echo · :8080</span></div></div>
 <div class="node" style="left:1000px;top:450px;width:200px"><div class="tile "><img src="%%ICON_postgres%%" alt=""></div><div class="name"><span>PostgreSQL 16</span></div><div class="role"><span>db:5432 · TODO / passkeys</span></div></div>
 <div class="node" style="left:660px;top:630px;width:200px"><div class="tile "><img src="%%ICON_redis%%" alt=""></div><div class="name"><span>Redis 7.4</span></div><div class="role"><span>redis:6379 · session / challenge</span></div></div>
 <div class="node" style="left:1000px;top:630px;width:200px"><div class="tile "><img src="%%ICON_migration%%" alt=""></div><div class="name"><span>Migration</span></div><div class="role"><span>one-shot · before backend</span></div></div>
@@ -239,7 +239,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 
   <div class="foot">
     <span>Sources: compose.lightsail.yaml / nginx / cd-lightsail.yml / infra · 実線：通信・保存、破線：DNS・CD</span>
-    <span>Icons: AWS Architecture Icons / Lucide / gilbarbara/logos / nginx.org · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
+    <span>Icons: AWS Architecture Icons / Lucide / gilbarbara/logos / nginx.org / EFF (Certbot) / go.dev · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
   </div>
 
 </div>
