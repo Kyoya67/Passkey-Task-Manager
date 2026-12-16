@@ -273,30 +273,28 @@ jobs:
           COMPOSE_CHANGED: ${{ steps.changes.outputs.compose }}
         run: |
           set -euo pipefail
-          parameters_json="$(aws ssm get-parameters-by-path \
-            --path "${SSM_PARAMETER_PATH}" \
-            --with-decryption \
-            --output json)"
-
           scp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
             -i ~/.ssh/lightsail_cd "${RUNNER_TEMP}/deploy-lightsail.py" \
             "${LIGHTSAIL_SSH_USER}@${LIGHTSAIL_HOST}:${LIGHTSAIL_APP_DIR}/.deploy-lightsail.py"
 
-          printf '%s\n' "${parameters_json}" | jq -ce \
-            --arg prefix "${SSM_PARAMETER_PATH}" \
-            --arg app_dir "${LIGHTSAIL_APP_DIR}" \
-            --arg image "${IMAGE}" \
-            --arg migration_image "${MIGRATION_IMAGE}" \
-            --arg backend_changed "${BACKEND_CHANGED}" \
-            --arg migration_changed "${MIGRATION_CHANGED}" \
-            --arg compose_changed "${COMPOSE_CHANGED}" \
-            '{parameters: (.Parameters | map(select(.Name | startswith($prefix)) |
-              {key: (.Name | ltrimstr($prefix) | ltrimstr("/")), value: .Value}) | from_entries),
-              app_dir: $app_dir, image: $image, migration_image: $migration_image,
-              backend_changed: ($backend_changed == "true"),
-              migration_changed: ($migration_changed == "true"),
-              compose_changed: ($compose_changed == "true")}' |
+          aws ssm get-parameters-by-path \
+            --path "${SSM_PARAMETER_PATH}" \
+            --with-decryption \
+            --output json |
+            jq -ce \
+              --arg prefix "${SSM_PARAMETER_PATH}" \
+              --arg app_dir "${LIGHTSAIL_APP_DIR}" \
+              --arg image "${IMAGE}" \
+              --arg migration_image "${MIGRATION_IMAGE}" \
+              --arg backend_changed "${BACKEND_CHANGED}" \
+              --arg migration_changed "${MIGRATION_CHANGED}" \
+              --arg compose_changed "${COMPOSE_CHANGED}" \
+              '{parameters: (.Parameters | map(select(.Name | startswith($prefix)) |
+                {key: (.Name | ltrimstr($prefix) | ltrimstr("/")), value: .Value}) | from_entries),
+                app_dir: $app_dir, image: $image, migration_image: $migration_image,
+                backend_changed: ($backend_changed == "true"),
+                migration_changed: ($migration_changed == "true"),
+                compose_changed: ($compose_changed == "true")}' |
             ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
               -i ~/.ssh/lightsail_cd "${LIGHTSAIL_SSH_USER}@${LIGHTSAIL_HOST}" \
               "python3 '${LIGHTSAIL_APP_DIR}/.deploy-lightsail.py'"
-          unset parameters_json
