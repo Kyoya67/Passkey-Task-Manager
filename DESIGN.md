@@ -299,9 +299,9 @@ GitHub ActionsはAWS OIDCで認証し、バックエンド・マイグレーシ�
 
 [ダーク版](asset/architecture/aws-architecture-ecs-dark.png) · [HTML版](asset/architecture/aws-architecture-ecs-built.html) · [編集用HTML](asset/architecture/aws-architecture-ecs.html)
 
-Route 53のAPI用AliasレコードはALBを参照する。ブラウザは名前解決後にALBへHTTPSで接続し、ALBがTLSを終端してECS Fargateのバックエンドへ転送する。WAFはALBに関連付けてリクエストを検査する。タスク・認証情報はプライベートサブネットのRDSへ、チャレンジ・セッションなどの短期データはElastiCache for Redisへ保存する。コンテナイメージはECR、タスクへ注入する設定値はSSM Parameter Storeで管理し、DBマイグレーションは専用のECSタスクで実行する。
+Route 53のAPI用AliasレコードはALBを参照する。ブラウザは名前解決後にALBへHTTPSで接続し、ALBがTLSを終端してECS Fargateのバックエンドへ転送する。ACMでAPIドメインの証明書を管理し、Route 53でDNS検証する。TerraformではWAFもALBに関連付けているが、図では省略する。タスク・認証情報はプライベートサブネットのRDSへ、チャレンジ・セッションなどの短期データはElastiCache for Redisへ保存する。コンテナイメージはECR、タスクへ注入する設定値はSSM Parameter Storeで管理し、DBマイグレーションは専用のECSタスクで実行する。
 
-ALB、バックエンド用ECSタスク、マイグレーションタスクはパブリックサブネットに配置する。ECSタスクはNAT Gatewayを設けずにECRなどへ接続できるようパブリックIPを使う。これはコストを抑えるための選択であり、プライベート配置と同等の隔離ではない。バックエンドへの着信はセキュリティグループでALBからの8080番に限定し、RDSとRedisへの着信はECSからのみ許可する。図ではAZごとの重複、IAM・ACM・ログなどを省略している。
+ALB、バックエンド用ECSタスク、マイグレーションタスクはパブリックサブネットに配置する。ECSタスクはNAT Gatewayを設けずにECRなどへ接続できるようパブリックIPを使う。これはコストを抑えるための選択であり、プライベート配置と同等の隔離ではない。バックエンドへの着信はセキュリティグループでALBからの8080番に限定し、RDSとRedisへの着信はECSからのみ許可する。図ではAZごとの重複、IAM・WAF・ログなどを省略している。
 
 ECS版への切り替え時は、リソースの作成とDNS変更に加えて、DBデータの移行・マイグレーション・動作確認が必要になる。`deployment_target`の変更だけでLightsail上のデータがRDSへ移るわけではない。
 

@@ -192,7 +192,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 <path class="e" d="M146 460 H394" marker-end="url(#open)"/><text class="el" x="270" y="448" text-anchor="middle">HTTPS / API</text>
 <path class="n dash" d="M145 440 H220 V260 H700 V206" marker-end="url(#open)"/><text class="el" x="400" y="248" text-anchor="middle">DNS lookup</text>
 <path class="aws dash" d="M700 206 V290 H480 V430 H466" marker-end="url(#open)"/><text class="el" x="590" y="278" text-anchor="middle">alias target</text>
-<path class="aws dash" d="M970 206 V320 H550 V400 H450 V424" marker-end="url(#open)"/><text class="el" x="770" y="308" text-anchor="middle">web ACL association</text>
+<path class="aws dash" d="M970 206 V320 H550 V400 H450 V424" marker-end="url(#open)"/><text class="el" x="770" y="308" text-anchor="middle">TLS certificate</text>
 <path class="aws" d="M466 460 H644" marker-end="url(#open)"/><text class="el" x="555" y="448" text-anchor="middle">HTTP :8080</text>
 <path class="aws" d="M716 460 H914" marker-end="url(#open)"/><text class="el" x="815" y="448" text-anchor="middle">SQL :5432</text>
 <path class="aws" d="M680 536 V620 H914" marker-end="url(#open)"/><text class="el" x="800" y="608" text-anchor="middle">Redis :6379</text>
@@ -203,7 +203,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 <div class="node" style="left:30px;top:430px;width:160px"><div class="tile "><img src="%%ICON_user%%" alt=""></div><div class="name"><span>User</span></div><div class="role"><span>browser</span></div></div>
 <div class="node" style="left:350px;top:100px;width:160px"><div class="tile bare"><img src="%%ICON_amplify%%" alt=""></div><div class="name"><span>AWS Amplify</span></div><div class="role"><span>frontend hosting</span></div></div>
 <div class="node" style="left:620px;top:100px;width:160px"><div class="tile bare"><img src="%%ICON_route53%%" alt=""></div><div class="name"><span>Amazon Route 53</span></div><div class="role"><span>API DNS / alias</span></div></div>
-<div class="node" style="left:890px;top:100px;width:160px"><div class="tile bare"><img src="%%ICON_waf%%" alt=""></div><div class="name"><span>AWS WAF</span></div><div class="role"><span>ALB web ACL</span></div></div>
+<div class="node" style="left:890px;top:100px;width:160px"><div class="tile bare"><img src="%%ICON_acm%%" alt=""></div><div class="name"><span>AWS Certificate Manager</span></div><div class="role"><span>TLS certificate / DNS validation</span></div></div>
 <div class="node" style="left:350px;top:430px;width:160px"><div class="tile bare"><img src="%%ICON_alb%%" alt=""></div><div class="name"><span>Elastic Load Balancing</span></div><div class="role"><span>ALB / HTTPS</span></div></div>
 <div class="node" style="left:600px;top:430px;width:160px"><div class="tile bare"><img src="%%ICON_ecs%%" alt=""></div><div class="name"><span>Amazon ECS</span></div><div class="role"><span>Fargate / backend</span></div></div>
 <div class="node" style="left:870px;top:430px;width:160px"><div class="tile bare"><img src="%%ICON_rds%%" alt=""></div><div class="name"><span>Amazon RDS</span></div><div class="role"><span>PostgreSQL</span></div></div>
@@ -211,7 +211,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 <div class="node" style="left:30px;top:830px;width:160px"><div class="tile "><img src="%%ICON_github-actions%%" alt=""></div><div class="name"><span>GitHub Actions</span></div><div class="role"><span>CD / AWS OIDC</span></div></div>
 <div class="node" style="left:350px;top:830px;width:160px"><div class="tile bare"><img src="%%ICON_ecr%%" alt=""></div><div class="name"><span>Amazon ECR</span></div><div class="role"><span>container images</span></div></div>
 <div class="node" style="left:600px;top:830px;width:160px"><div class="tile bare"><img src="%%ICON_ssm%%" alt=""></div><div class="name"><span>AWS Systems Manager</span></div><div class="role"><span>Parameter Store</span></div></div>
-<div style="position:absolute;left:300px;top:945px;font-size:12px;color:var(--color-muted)">実線：通信　破線：DNS・関連付け・デプロイ設定 ／ AZごとの重複、IAM・ACM・ログは省略</div>
+<div style="position:absolute;left:300px;top:945px;font-size:12px;color:var(--color-muted)">実線：通信　破線：DNS・関連付け・デプロイ設定 ／ AZごとの重複、IAM・WAF・ログは省略</div>
 
   </div>
   </div>
