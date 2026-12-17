@@ -89,7 +89,7 @@ jobs:
             if printf '%s\n' "${changed_files}" | grep -Eq '^backend/db/migration/'; then
               migration=true
             fi
-            if printf '%s\n' "${changed_files}" | grep -Eq '^compose\.lightsail\.yaml$|^nginx/|^Caddyfile$|^\.github/workflows/cd-lightsail\.yml$'; then
+            if printf '%s\n' "${changed_files}" | grep -Eq '^compose\.lightsail\.yaml$|^nginx/|^\.github/workflows/cd-lightsail\.yml$'; then
               compose=true
             fi
           fi
@@ -172,7 +172,7 @@ jobs:
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
             -i ~/.ssh/lightsail_cd "${LIGHTSAIL_SSH_USER}@${LIGHTSAIL_HOST}" \
-            "mkdir -p '${LIGHTSAIL_APP_DIR}/nginx' && if [ -f '${LIGHTSAIL_APP_DIR}/compose.yaml' ]; then cp '${LIGHTSAIL_APP_DIR}/compose.yaml' '${LIGHTSAIL_APP_DIR}/compose.previous.yaml'; fi"
+            "mkdir -p '${LIGHTSAIL_APP_DIR}/nginx'"
           scp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
             -i ~/.ssh/lightsail_cd compose.lightsail.yaml \
             "${LIGHTSAIL_SSH_USER}@${LIGHTSAIL_HOST}:${LIGHTSAIL_APP_DIR}/compose.yaml"
@@ -219,29 +219,30 @@ jobs:
           app_dir = pathlib.Path(data['app_dir'])
           os.chdir(app_dir)
 
-          image_file = app_dir / '.backend-image'
+          backend_image_file = app_dir / '.backend-image'
           migration_image_file = app_dir / '.migration-image'
-          
-          if data['backend_changed']:
-              image = data['image']
-          else:
-              if not image_file.is_file() or not image_file.read_text().strip():
-                  raise SystemExit('Missing .backend-image; initial backend deployment required')
-              image = image_file.read_text().strip()
 
-          env = os.environ.copy()
-          env.update({key: parameters[key] for key in required})
-          env['BACKEND_IMAGE'] = image
+          if data['backend_changed']:
+              backend_image = data['image']
+          else:
+              if not backend_image_file.is_file() or not backend_image_file.read_text().strip():
+                  raise SystemExit('Missing .backend-image; initial backend deployment required')
+              backend_image = backend_image_file.read_text().strip()
+
+          compose_env = os.environ.copy()
+          compose_env.update({key: parameters[key] for key in required})
+          compose_env['BACKEND_IMAGE'] = backend_image
+
           if data['migration_changed']:
               migration_image = data['migration_image']
           elif migration_image_file.is_file() and migration_image_file.read_text().strip():
               migration_image = migration_image_file.read_text().strip()
           else:
               migration_image = 'busybox:1.36'
-          env['MIGRATION_IMAGE'] = migration_image
+          compose_env['MIGRATION_IMAGE'] = migration_image
 
           def compose(*args):
-              subprocess.run(['docker', 'compose', *args], check=True, env=env)
+              subprocess.run(['docker', 'compose', *args], check=True, env=compose_env)
 
           if data['backend_changed']:
               compose('pull', 'backend')
@@ -252,16 +253,13 @@ jobs:
               compose('run', '--rm', 'migration', 'up')
 
           if data['compose_changed']:
-              previous_compose = app_dir / 'compose.previous.yaml'
-              if previous_compose.is_file() and '\n  caddy:' in previous_compose.read_text():
-                  subprocess.run(['docker', 'compose', '-f', str(previous_compose), 'stop', 'caddy'], check=True, env=env)
               compose('up', '-d', '--no-build', '--remove-orphans')
           else:
               compose('up', '-d', '--no-deps', '--no-build', 'backend')
           compose('ps', 'backend')
           if data['backend_changed']:
-              image_file.write_text(image + '\n')
-              image_file.chmod(0o600)
+              backend_image_file.write_text(backend_image + '\n')
+              backend_image_file.chmod(0o600)
           if data['migration_changed']:
               migration_image_file.write_text(migration_image + '\n')
               migration_image_file.chmod(0o600)
