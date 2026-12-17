@@ -20,6 +20,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=builder /out/api /app/api
 
-EXPOSE ${BACKEND_CONTAINER_PORT}
+ARG APP_PORT=8080
+EXPOSE ${APP_PORT}
 
 ENTRYPOINT ["/app/api"]

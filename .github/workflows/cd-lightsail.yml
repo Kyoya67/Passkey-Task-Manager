@@ -208,14 +208,20 @@ jobs:
               'CORS_ALLOWED_ORIGINS', 'CSRF_ALLOWED_ORIGINS',
               'WEBAUTHN_RP_ID', 'WEBAUTHN_ORIGIN',
           )
-          missing = [key for key in required if not isinstance(parameters.get(key), str) or not parameters[key]]
+          missing = [
+            key for key in required 
+            if not isinstance(parameters.get(key), str)
+            or not parameters[key]
+          ]
           if missing:
               raise SystemExit('Missing SSM parameters: ' + ', '.join(missing))
 
           app_dir = pathlib.Path(data['app_dir'])
           os.chdir(app_dir)
+
           image_file = app_dir / '.backend-image'
           migration_image_file = app_dir / '.migration-image'
+          
           if data['backend_changed']:
               image = data['image']
           else:
@@ -225,8 +231,6 @@ jobs:
 
           env = os.environ.copy()
           env.update({key: parameters[key] for key in required})
-          env['BACKEND_PORT'] = parameters['APP_PORT']
-          env['BACKEND_CONTAINER_PORT'] = parameters['APP_PORT']
           env['BACKEND_IMAGE'] = image
           if data['migration_changed']:
               migration_image = data['migration_image']
