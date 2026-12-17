@@ -589,10 +589,6 @@ input::placeholder {
   cursor: grab;
 }
 
-.todo[data-status='completed'] {
-  animation: completed-glide-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 @keyframes completed-glide-in {
   from {
     opacity: 0;
@@ -609,8 +605,7 @@ input::placeholder {
   .cal-collapse .design-icon,
   .calendar-reveal,
   .calendar-reveal-inner,
-  .calendar-event-link[data-event-type='todo_completed'],
-  .todo[data-status='completed'] {
+  .calendar-event-link[data-event-type='todo_completed'] {
     animation: none;
     transition: none;
   }

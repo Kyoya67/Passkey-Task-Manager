@@ -168,7 +168,8 @@ export function useTodos({ editor, setEditor, load }) {
     const ordered = todos.filter((item) => item.status === todo.status && !item.completedOn);
     const moving = ordered.find((item) => item.id === todo.id);
     const remaining = ordered.filter((item) => item.id !== todo.id);
-    const targetIndex = remaining.findIndex((item) => item.id === beforeId);
+    const targetIndex =
+      beforeId == null ? remaining.length : remaining.findIndex((item) => item.id === beforeId);
     if (!moving || targetIndex < 0) return;
     remaining.splice(targetIndex, 0, moving);
     setTodos((current) => {
