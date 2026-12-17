@@ -138,6 +138,14 @@
   margin-top: 1.4cqw;
 }
 
+/* The calendar illustration includes its own rounded frame. */
+.guide-slide.guide-calendar {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  align-content: center;
+}
+
 .guide-calendar .guide-art img {
   width: 100%;
 }
