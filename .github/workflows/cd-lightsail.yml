@@ -195,6 +195,7 @@ jobs:
         if: steps.changes.outputs.backend == 'true' || steps.changes.outputs.migration == 'true' || steps.changes.outputs.compose == 'true'
         run: |
           cat > "${RUNNER_TEMP}/deploy-lightsail.py" <<'PYTHON'
+
           import json
           import os
           import pathlib
@@ -213,6 +214,7 @@ jobs:
             if not isinstance(parameters.get(key), str)
             or not parameters[key]
           ]
+
           if missing:
               raise SystemExit('Missing SSM parameters: ' + ', '.join(missing))
 
@@ -238,7 +240,8 @@ jobs:
           elif migration_image_file.is_file() and migration_image_file.read_text().strip():
               migration_image = migration_image_file.read_text().strip()
           else:
-              migration_image = 'busybox:1.36'
+              raise SystemExit('Missing .migration-image; initial migration deployment required')
+
           compose_env['MIGRATION_IMAGE'] = migration_image
 
           def compose(*args):
@@ -256,13 +259,14 @@ jobs:
               compose('up', '-d', '--no-build', '--remove-orphans')
           else:
               compose('up', '-d', '--no-deps', '--no-build', 'backend')
-          compose('ps', 'backend')
+
           if data['backend_changed']:
               backend_image_file.write_text(backend_image + '\n')
               backend_image_file.chmod(0o600)
           if data['migration_changed']:
               migration_image_file.write_text(migration_image + '\n')
               migration_image_file.chmod(0o600)
+
           PYTHON
 
       - name: Deploy to Lightsail with SSM parameters
