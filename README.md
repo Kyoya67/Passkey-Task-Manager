@@ -240,15 +240,16 @@ config:
   markdownAutoWrap: false
 ---
 flowchart TD
-    PR["PRを作成・更新"] --> CI["<b>CI · GitHub Actions</b><br/><br/>• 変更箇所を判定<br/>• 対象のテスト・検証を実行"]
+    PR["PRを作成・更新"] --> CI["<b style='display:inline-block;margin-bottom:4px'>CI · GitHub Actions</b><br/>• 変更箇所を判定<br/>• 対象のテスト・検証を実行"]
     CI --> Merge["mainへマージ"]
-    Merge --> Front["<b>CD · Amplify Hosting</b><br/><br/>• フロントエンドをビルド<br/>• ビルド成果物を公開"]
-    Merge --> Changed["バックエンド・DB・構成<br/>に変更あり"]
-    Changed --> Deploy["<b>CD · GitHub Actions</b><br/><br/>• イメージをビルドしてECRへpush<br/>• Tailscale経由で接続してpull<br/>• 必要に応じてDBマイグレーション<br/>• Docker Composeで更新"]
+    Merge --> Front["<b style='display:inline-block;margin-bottom:4px'>CD · Amplify Hosting</b><br/>• フロントエンドをビルド<br/>• ビルド成果物を公開"]
+    Merge --> Changed["バックエンド・DB・構成に変更あり"]
+    Changed --> Deploy["<b style='display:inline-block;margin-bottom:4px'>CD · GitHub Actions</b><br/>• イメージをビルドしてECRへpush<br/>• Tailscale経由で接続してpull<br/>• 必要に応じてDBマイグレーション<br/>• Docker Composeで更新"]
 
     classDef trigger fill:#60428c,stroke:#a78bda,color:#fff
     classDef execution fill:#185c54,stroke:#55bfae,color:#fff,white-space:nowrap
     class PR,Merge,Changed trigger
+    style Changed white-space:nowrap
     class CI,Front,Deploy execution
 `````
 
