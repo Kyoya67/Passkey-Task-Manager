@@ -35,14 +35,220 @@ APIは運用コストを抑えるため停止している場合があります�
 
 | ドキュメント | 内容 |
 |---|---|
-| [DESIGN.md](DESIGN.md) | 開発方針、構成、技術選定、設計判断 |
 | [AGENTS.md](AGENTS.md) | 開発時の実装・ドキュメントのルール |
 | [backend/TESTING.md](backend/TESTING.md) | 単体テスト、統合テスト、カバレッジ、検証方法 |
 | [api/openapi/openapi.yaml](api/openapi/openapi.yaml) | REST API仕様の正となるOpenAPI定義、コード生成元 |
 
-# 技術スタックと運用環境
+# 技術的な工夫
 
-フロントエンドはReact・TypeScript・Vite、バックエンドはGo・Echo・PostgreSQLで構成しています。現在はAWS Amplifyでフロントエンドを配信し、Amazon Lightsail上でDocker Composeを使ってバックエンドを運用しています。ECS Fargateから移行した経緯や設計判断は[DESIGN.md](DESIGN.md)にまとめています。
+### Lightsailへの移行と自動デプロイの再設計
+
+| 項目 | 内容 |
+| --- | --- |
+| 背景・課題 | ECS Fargateを中心とした構成では月額約4,000円かかっていました。個人で運用を続けるため、費用を抑えながら、移行先でも自動デプロイを維持する必要がありました。 |
+| 技術選定 | Amazon Lightsailの最小プランを選び、CPUとメモリを消費するイメージのビルドはGitHub Actionsに任せました。SSHの22番ポートをインターネットに公開せずに接続するため、Tailscaleを採用しました。 |
+| 設計・実装 | GitHub ActionsがOIDCでAWSに認証し、イメージをECRに登録します。Tailscale経由のSSHでECRの一時パスワードを渡し、Lightsail側でイメージを取得してDocker Composeでコンテナを更新します。 |
+| 効果 | **自動デプロイを維持しながら、月額運用費を約4,000円から1,000円以下に削減しました。** |
+
+#### Lightsailへのデプロイ
+
+`````mermaid
+sequenceDiagram
+    participant GH as GitHub Actions
+    participant AWS as AWS（IAM・ECR・SSM）
+    participant TS as Tailscale
+    participant LS as Lightsail
+    Note over GH: mainへのマージでCD開始
+    GH->>AWS: OIDCでAWSの一時認証情報を取得
+    GH->>AWS: 変更対象のイメージをビルドしてECRにpush
+    GH->>TS: GitHub OIDCでネットワークに参加
+    TS-->>GH: Lightsailへ接続可能になる
+    GH->>LS: Tailscale経由でSSH接続
+    GH->>AWS: ECRの一時パスワードを取得
+    GH->>LS: SSHの標準入力で渡してdocker login
+    GH->>LS: デプロイスクリプトを転送
+    GH->>AWS: SSM Parameter Storeから設定値を取得
+    GH->>LS: 設定値をJSONで渡してスクリプトを実行
+    LS->>AWS: ECRから変更対象のイメージをpull
+    opt マイグレーションに変更あり
+        LS->>LS: DBマイグレーションを実行
+    end
+    LS->>LS: Docker Composeでコンテナを更新
+    LS-->>GH: 実行結果を返す
+`````
+
+移行前後の構成図とCDの処理を、[Zenn記事「『やることボード』というタスク管理アプリを作ってみた（1/2）」](https://zenn.dev/kyoya08/articles/d865cf9b808faf)で解説しています。
+
+### パスキーだけで登録・ログインできる認証基盤の自作
+
+| 項目 | 内容 |
+| --- | --- |
+| 背景・課題 | 初めて使う人の登録の手間を減らし、サーバーで管理する個人情報も最小限にしたいと考えました。 |
+| 技術選定 | メールアドレスや外部アカウントを使わず、初回登録から端末の認証機能を利用できるWebAuthnを採用しました。 |
+| 設計・実装 | GoのWebAuthnライブラリを使って登録・ログイン処理を実装しました。公開鍵などの認証情報はPostgreSQLに保存し、ログインセッションと認証用のチャレンジはRedisで管理します。チャレンジには有効期限を設け、検証時に取得と削除を同時に行って再利用を防ぎます。 |
+| 効果 | **メール確認やパスワードの設定を省き、パスキーだけで新規登録からログインまで完結できるようにしました。** |
+
+#### パスキー登録
+
+`````mermaid
+sequenceDiagram
+    participant B as ブラウザ
+    participant A as 認証器
+    participant S as バックエンド
+    participant R as Redis
+    participant DB as PostgreSQL
+    B->>S: 表示名を送って登録を開始
+    S->>S: ユーザーIDと登録オプションを生成
+    S->>R: 登録IDのハッシュと検証用セッションを保存（5分）
+    S-->>B: 登録IDと登録オプション
+    B->>A: パスキーの作成を依頼
+    A-->>B: 公開鍵・Credential IDなど
+    B->>S: 登録IDと登録結果を送信
+    S->>R: 検証用セッションを取得して削除
+    S->>S: 登録結果を検証
+    S->>DB: ユーザーと認証情報を保存
+    S-->>B: 登録完了
+`````
+
+#### パスキーログイン
+
+`````mermaid
+sequenceDiagram
+    participant B as ブラウザ
+    participant A as 認証器
+    participant S as バックエンド
+    participant R as Redis
+    participant DB as PostgreSQL
+    B->>S: ログインを開始
+    S->>S: チャレンジと認証オプションを生成
+    S->>R: ログインIDのハッシュと検証用セッションを保存（5分）
+    S-->>B: ログインIDと認証オプション
+    B->>A: パスキーを選択して署名を依頼
+    A-->>B: Credential ID・署名・ユーザーハンドル
+    B->>S: ログインIDと認証結果を送信
+    S->>R: 検証用セッションを取得して削除
+    S->>DB: Credential IDで認証情報を検索
+    DB-->>S: ユーザーと公開鍵など
+    S->>S: 署名・チャレンジ・オリジン・ユーザーハンドルを検証
+    S->>DB: 署名カウンターなどを更新
+    S->>R: セッショントークンのハッシュとユーザーIDを保存（24時間）
+    S-->>B: セッションCookieを発行
+`````
+
+### sqlcによる型安全なデータアクセス
+
+| 項目 | 内容 |
+| --- | --- |
+| 背景・課題 | SQLを明示的に管理しながら、DBスキーマとGoの型の不整合や、結果を構造体に詰め替える手間を減らしたいと考えました。 |
+| 技術選定 | 下の比較表をもとに、Goの構造体とDBマッピングの自動生成、型安全性、コード生成時の不整合検出を決め手にsqlcを採用しました。 |
+| 設計・実装 | マイグレーションとSQLクエリから、Goの型と実行メソッドを生成します。CIで `sqlc vet` と `sqlc generate` を実行し、生成コードに差分が残っていないことを確認します。 |
+| 効果 | SQLとスキーマの不整合を開発時に見つけやすくなり、クエリの引数や結果をGoの型で扱えます。 |
+
+#### ORM・生SQL・sqlcの比較
+
+| 比較項目 | sqlc | 生SQL | ORM |
+| --- | --- | --- | --- |
+| SQLの記述 | SQLを直接記述 | SQLを直接記述 | 独自構文で抽象化 |
+| Goの構造体 | 自動生成 | 自分で定義 | 自分で定義 |
+| DBとのマッピング | 生成されたコードが処理 | `Scan`などで自分で処理 | ORMが処理 |
+| 型安全性 | SQLとDBスキーマから
+型付きコードを生成 | 手動で管理 | ORMの型定義に依存 |
+| SQLの制御性 | 高い | 高い | ORMの仕様に依存 |
+| SQLの不整合検出 | **コード生成時** | 実行時 | 実行時 |
+| リフレクション | 基本的に不要 | 基本的に不要 | 利用する |
+| 動的クエリ | やや苦手 | 自由に記述できる | 比較的得意 |
+
+# 技術スタック
+
+| 分類 | 技術 |
+| --- | --- |
+| バックエンド・API | Go、Echo、WebAuthn、OpenAPI、oapi-codegen、sqlc、pgx |
+| フロントエンド | HTML、CSS、TypeScript／JavaScript、React、Vite |
+| データストア | PostgreSQL、Redis |
+| インフラ・CI/CD（共通） | Amplify Hosting、Route 53、Amazon ECR、SSM Parameter Store、Terraform、GitHub Actions |
+| インフラ・CD（現在のLightsail構成） | Amazon Lightsail、Docker Compose、Nginx、Certbot、Tailscale |
+| インフラ・CD（旧ECS構成） | Amazon ECS on AWS Fargate、Application Load Balancer、AWS Certificate Manager、AWS WAF、Amazon RDS for PostgreSQL、Amazon ElastiCache for Redis |
+
+## AWS構成
+
+現在はLightsailでバックエンドを運用しています。Route 53でAPIの名前解決を行い、NginxでHTTPSを終端します。Nginx、Certbot、バックエンド、PostgreSQL、Redisは同じホストでDocker Composeにより運用しています。PostgreSQLはボリュームへ永続化し、Redisはセッションなどの短期データに使います。単一ホストに集約するため、ホスト障害の影響範囲が広くなります。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="asset/architecture/aws-architecture-lightsail-dark.png">
+  <img alt="Lightsail版AWS構成図" src="asset/architecture/aws-architecture-lightsail.png">
+</picture>
+
+以前のECS構成もTerraformに残しています。ALBでHTTPSを終端し、ECS FargateからRDSとElastiCacheへ接続します。Terraformの `deployment_target` で構成を切り替える場合は、DBデータの移行と動作確認が別途必要です。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="asset/architecture/aws-architecture-ecs-dark.png">
+  <img alt="ECS版AWS構成図" src="asset/architecture/aws-architecture-ecs.png">
+</picture>
+
+## データベース設計
+
+`````mermaid
+erDiagram
+    users ||--o{ goals : "所有する"
+    users ||--o{ todos : "所有する"
+    users ||--o{ passkey_credentials : "登録する"
+    goals o|--o{ todos : "タスクを持つ"
+
+    users {
+        UUID id PK
+        TIMESTAMPTZ created_at
+    }
+
+    todos {
+        BIGSERIAL id PK
+        UUID user_id FK "NOT NULL"
+        BIGINT goal_id FK "NULL可"
+        TEXT title
+        TEXT status
+        BIGINT position "状態ごとの表示順"
+        DATE planned_on "未着手・進行中は必須"
+        DATE completed_on "NULL可・完了記録日"
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+
+    goals {
+        BIGSERIAL id PK
+        UUID user_id FK "NOT NULL"
+        TEXT name
+        TEXT color
+        DATE start_date "開始日"
+        DATE due_date "期限"
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+
+    passkey_credentials {
+        BYTEA credential_id PK
+        UUID user_id FK "NOT NULL"
+        JSONB credential_data
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ last_used_at "NULL可"
+    }
+`````
+
+## CI/CD
+
+`````mermaid
+flowchart TD
+    PR["PRを作成・更新"] --> CI["CI · GitHub Actions<br/>• 変更箇所を判定<br/>• 該当するテスト・検証を実行"]
+    CI --> Merge["mainへマージ"]
+    Merge --> Front["CD · Amplify Hosting<br/>• フロントエンドをビルド<br/>• ビルド成果物を公開"]
+    Merge --> Changed["バックエンド・DB・構成<br/>に変更あり"]
+    Changed --> Deploy["CD · GitHub Actions / Lightsail<br/>• 変更イメージをビルドしてECRへpush<br/>• Tailscale経由で接続し、イメージをpull<br/>• 必要に応じてDBマイグレーション<br/>• Docker Composeで更新"]
+
+    classDef trigger fill:#60428c,stroke:#a78bda,color:#fff
+    classDef execution fill:#185c54,stroke:#55bfae,color:#fff
+    class PR,Merge,Changed trigger
+    class CI,Front,Deploy execution
+`````
+
+[CIワークフロー](.github/workflows/ci.yml) · [Lightsail CD](.github/workflows/cd-lightsail.yml) · [旧ECS構成のCD（手動実行）](.github/workflows/cd-ecs.yml)
 
 # 作成したアプリケーションの起動・動作確認手順
 
@@ -65,12 +271,10 @@ cp .env.example .env
 プロジェクトルートで実行する。
 
 `````sh
-docker compose -f compose.local.yaml config --quiet
 docker compose -f compose.local.yaml up -d --build
-docker compose -f compose.local.yaml ps
 `````
 
-`backend`、`db`、`redis`、`swagger-ui`が起動し、`db`と`redis`サービスが`healthy`になっていることを確認する。Swagger UIは[http://localhost:8081](http://localhost:8081)で利用できる。
+起動後、[http://localhost:8081](http://localhost:8081) でSwagger UIを開けます。
 
 ### マイグレーション
 
