@@ -169,20 +169,24 @@ sequenceDiagram
 | インフラ・CD（現在のLightsail構成） | Amazon Lightsail、Docker Compose、Nginx、Certbot、Tailscale |
 | インフラ・CD（旧ECS構成） | Amazon ECS on AWS Fargate、Application Load Balancer、AWS Certificate Manager、AWS WAF、Amazon RDS for PostgreSQL、Amazon ElastiCache for Redis |
 
-## AWS構成
+## AWSアーキテクチャ
 
-現在はLightsailでバックエンドを運用しています。Route 53でAPIの名前解決を行い、NginxでHTTPSを終端します。Nginx、Certbot、バックエンド、PostgreSQL、Redisは同じホストでDocker Composeにより運用しています。PostgreSQLはボリュームへ永続化し、Redisはセッションなどの短期データに使います。単一ホストに集約するため、ホスト障害の影響範囲が広くなります。
+### 移行後（現在）｜Amazon Lightsail
+
+コスト削減のため現在はLightsailでバックエンドを運用しています。Route 53でAPIの名前解決を行い、NginxでHTTPSを終端します。Nginx、Certbot、バックエンド、PostgreSQL、Redisは同じホストでDocker Composeにより運用しています。PostgreSQLはボリュームへ永続化し、Redisはセッションなどの短期データに使います。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="asset/architecture/aws-architecture-lightsail-dark.png">
-  <img alt="Lightsail版AWS構成図" src="asset/architecture/aws-architecture-lightsail.png">
+  <img alt="移行後（現在）のAWS構成図（Amazon Lightsail）" src="asset/architecture/aws-architecture-lightsail.png">
 </picture>
 
-以前のECS構成もTerraformに残しています。ALBでHTTPSを終端し、ECS FargateからRDSとElastiCacheへ接続します。Terraformの `deployment_target` で構成を切り替える場合は、DBデータの移行と動作確認が別途必要です。
+### 移行前｜ECS Fargate
+
+移行前は、ALBでHTTPSを終端し、ECS FargateからRDSとElastiCacheへ接続していました。この構成はTerraformに残しており、切り替える場合はDBデータの移行と動作確認が必要です。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="asset/architecture/aws-architecture-ecs-dark.png">
-  <img alt="ECS版AWS構成図" src="asset/architecture/aws-architecture-ecs.png">
+  <img alt="移行前のAWS構成図（ECS Fargate）" src="asset/architecture/aws-architecture-ecs.png">
 </picture>
 
 ## データベース設計
