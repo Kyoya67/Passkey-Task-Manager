@@ -235,20 +235,26 @@ erDiagram
 ## CI/CD
 
 `````mermaid
+---
+config:
+  markdownAutoWrap: false
+---
 flowchart TD
-    PR["PRを作成・更新"] --> CI["CI · GitHub Actions<br/>• 変更箇所を判定<br/>• 該当するテスト・検証を実行"]
+    PR["PRを作成・更新"] --> CI["<b>CI · GitHub Actions</b><br/><br/>• 変更箇所を判定<br/>• 対象のテスト・検証を実行"]
     CI --> Merge["mainへマージ"]
-    Merge --> Front["CD · Amplify Hosting<br/>• フロントエンドをビルド<br/>• ビルド成果物を公開"]
+    Merge --> Front["<b>CD · Amplify Hosting</b><br/><br/>• フロントエンドをビルド<br/>• ビルド成果物を公開"]
     Merge --> Changed["バックエンド・DB・構成<br/>に変更あり"]
-    Changed --> Deploy["CD · GitHub Actions / Lightsail<br/>• 変更イメージをビルドしてECRへpush<br/>• Tailscale経由で接続し、イメージをpull<br/>• 必要に応じてDBマイグレーション<br/>• Docker Composeで更新"]
+    Changed --> Deploy["<b>CD · GitHub Actions</b><br/><br/>• イメージをビルドしてECRへpush<br/>• Tailscale経由で接続してpull<br/>• 必要に応じてDBマイグレーション<br/>• Docker Composeで更新"]
 
     classDef trigger fill:#60428c,stroke:#a78bda,color:#fff
-    classDef execution fill:#185c54,stroke:#55bfae,color:#fff
+    classDef execution fill:#185c54,stroke:#55bfae,color:#fff,white-space:nowrap
     class PR,Merge,Changed trigger
     class CI,Front,Deploy execution
 `````
 
-[CIワークフロー](.github/workflows/ci.yml) · [Lightsail CD](.github/workflows/cd-lightsail.yml) · [旧ECS構成のCD（手動実行）](.github/workflows/cd-ecs.yml)
+- **CI** は `develop` または `main` 向けのPRを作成・更新したとき。
+- **Amplify CD** は `main` に変更が入ったとき。
+- **Lightsail CD** は `main` にバックエンド・DBマイグレーション・デプロイ設定の変更が入ったときに実行。デプロイ失敗時の時のための手動実行も可能。
 
 # 作成したアプリケーションの起動・動作確認手順
 
